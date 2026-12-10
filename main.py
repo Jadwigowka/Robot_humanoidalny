@@ -1,102 +1,134 @@
-# main.py - CENTRAL hub
-#
-# This hub does two things:
-#
-#   A) SENDS COMMANDS to the other hubs over Bluetooth (use the buttons on the hub):
-#        LEFT  button = STOP   (sent to all hubs)
-#        RIGHT button = gesture number 1 (sent to all hubs)
-#
-#   B) CHECKS THE BATTERY of all 5 hubs and shows the LOWEST one on this hub's light:
-#        green = fine,  yellow = low,  red = critical
-#        (low and critical also beep, again every 30 seconds while it stays bad)
-#
-# Channels:  0 = this hub (commands),  1 = chest, 2 = head, 3 = right arm, 4 = left arm
-#
-# A command is 5 numbers:  (command_number, target, command, arg1, arg2)
-#   command_number : changes with every command (the other hubs use it to see "this is a new command")
-#   target         : 1, 2, 3, 4 = one hub (its channel),  6 = all hubs ("wszystko" in Api.md)
-#   command        : 0 = STOP,  1 = gesture,  (2, 3, 4 ... are free for later)
-#   arg1, arg2     : extra numbers, for example arg1 = which gesture
-# To send your own command, copy one of the "radio.broadcast" lines in PART A below.
-#
-# The other hubs send their battery as ONE number (in millivolts) on their own channel.
+"""Główny hub robota humanoidalnego.
+
+Lewy przycisk  – wysłanie komendy STOP do wszystkich modułów.
+Prawy przycisk – wysłanie komendy wykonania gestu nr 1.
+
+Główny hub monitoruje również baterię pozostałych czterech hubów.
+"""
 
 from pybricks.hubs import PrimeHub
-from pybricks.parameters import Color, Button
+from pybricks.parameters import Button, Color
 from pybricks.tools import wait
 from pybricks.messaging import BLERadio
 from urandom import randint
 
-# --- numbers you can change (battery is in millivolts: 7500 = 7.5 V) ---
-LOW_MV = 7500
-CRITICAL_MV = 7000
 
-# --- setup ---
+# -------------------- KONFIGURACJA --------------------
+
+KANAL_GLOWNY = 0
+KANALY_MODULOW = [1, 2, 3, 4]
+CEL_WSZYSTKIE_HUBY = 6
+
+NISKIE_NAPIECIE_MV = 7500
+KRYTYCZNE_NAPIECIE_MV = 7000
+
+CZESTOTLIWOSC_SPRAWDZANIA_BATERII_MS = 1000
+ODSTEP_MIEDZY_SYGNALAMI_S = 30
+
+
+# -------------------- INICJALIZACJA --------------------
+
 hub = PrimeHub()
-radio = BLERadio(broadcast_channel=0, observe_channels=[1, 2, 3, 4])
+radio = BLERadio(
+    broadcast_channel=KANAL_GLOWNY,
+    observe_channels=KANALY_MODULOW
+)
 
-command_number = randint(1, 200)   # random start, so after a restart the hubs do not think it is an old command
-seconds_since_beep = 30            # start at 30 so we can beep right away
-loop_count = 10                    # start at 10 so the battery is checked right away
+# Losowy numer początkowy zmniejsza ryzyko uznania pierwszej komendy
+# po restarcie za powtórzenie poprzedniej komendy.
+numer_komendy = randint(1, 200)
+czas_od_sygnalu_s = ODSTEP_MIEDZY_SYGNALAMI_S
+czas_od_sprawdzenia_baterii_ms = CZESTOTLIWOSC_SPRAWDZANIA_BATERII_MS
 
-# --- this part repeats forever (about 10 times per second) ---
-while True:
 
-    # ===== PART A: buttons -> commands =====
-    pressed = hub.buttons.pressed()
+# -------------------- FUNKCJE --------------------
 
-    if Button.LEFT in pressed:
-        command_number = command_number + 1
-        if command_number > 255:                              # counter starts again at 1
-            command_number = 1
-        radio.broadcast((command_number, 6, 0, 0, 0))         # target 6 = all hubs, command 0 = STOP
-        print("Sent STOP to all hubs")
-        while Button.LEFT in hub.buttons.pressed():           # wait until the button is released
+def wyslij_komende(cel, komenda, argument_1=0, argument_2=0):
+    """Wysyła komendę w ustalonym formacie pięciu liczb."""
+    global numer_komendy
+
+    numer_komendy += 1
+    if numer_komendy > 255:
+        numer_komendy = 1
+
+    wiadomosc = (numer_komendy, cel, komenda, argument_1, argument_2)
+    radio.broadcast(wiadomosc)
+    print("Wysłano komendę:", wiadomosc)
+
+
+def obsluz_przyciski():
+    """Odczytuje przyciski głównego huba i wysyła odpowiednie komendy."""
+    wcisniete = hub.buttons.pressed()
+
+    if Button.LEFT in wcisniete:
+        wyslij_komende(CEL_WSZYSTKIE_HUBY, 0)
+        print("Wysłano STOP do wszystkich hubów.")
+
+        # Czekamy na zwolnienie przycisku, aby nie wysyłać wielu komend.
+        while Button.LEFT in hub.buttons.pressed():
             wait(10)
 
-    if Button.RIGHT in pressed:
-        command_number = command_number + 1
-        if command_number > 255:                              # counter starts again at 1
-            command_number = 1
-        radio.broadcast((command_number, 6, 1, 1, 0))         # target 6 = all hubs, command 1 = gesture, arg1 = 1
-        print("Sent gesture 1 to all hubs")
-        while Button.RIGHT in hub.buttons.pressed():          # wait until the button is released
+    elif Button.RIGHT in wcisniete:
+        wyslij_komende(CEL_WSZYSTKIE_HUBY, 1, 1)
+        print("Wysłano gest nr 1 do wszystkich hubów.")
+
+        while Button.RIGHT in hub.buttons.pressed():
             wait(10)
 
-    # ===== PART B: battery check (once per second = every 10th time) =====
-    loop_count = loop_count + 1
-    if loop_count >= 10:
-        loop_count = 0
 
-        # Step 1: battery of this hub
-        lowest = hub.battery.voltage()
+def sprawdz_baterie():
+    """Znajduje najniższe napięcie i sprawdza dostępność modułów."""
+    najnizsze_napiecie = hub.battery.voltage()
+    brakujace_huby = []
 
-        # Step 2: battery of the 4 other hubs
-        # (observe gives None when nothing was received from that hub in the last second)
-        for channel in [1, 2, 3, 4]:
-            battery = radio.observe(channel)
-            if battery is None:
-                print("No message from the hub on channel", channel)
-            else:
-                if battery < lowest:
-                    lowest = battery
+    for kanal in KANALY_MODULOW:
+        napiecie = radio.observe(kanal)
 
-        print("Lowest battery:", lowest)   # in millivolts
-
-        # Step 3: show the result (the 30 below means: beep at most once every 30 seconds)
-        seconds_since_beep = seconds_since_beep + 1
-
-        if lowest < CRITICAL_MV:
-            hub.light.on(Color.RED)
-            if seconds_since_beep >= 30:
-                hub.speaker.beep(1200, 300)
-                seconds_since_beep = 0
-        elif lowest < LOW_MV:
-            hub.light.on(Color.YELLOW)
-            if seconds_since_beep >= 30:
-                hub.speaker.beep(800, 300)
-                seconds_since_beep = 0
+        if napiecie is None:
+            brakujace_huby.append(kanal)
+            print("Brak aktualnych danych z kanału:", kanal)
+        elif isinstance(napiecie, int):
+            if napiecie < najnizsze_napiecie:
+                najnizsze_napiecie = napiecie
         else:
-            hub.light.on(Color.GREEN)
+            print("Nieprawidłowe dane baterii z kanału:", kanal)
+            brakujace_huby.append(kanal)
+
+    print("Najniższe napięcie:", najnizsze_napiecie, "mV")
+    return najnizsze_napiecie, brakujace_huby
+
+
+def pokaz_stan_baterii(napiecie, brakujace_huby):
+    """Ustawia kolor światła i sygnał dźwiękowy zależnie od stanu baterii."""
+    global czas_od_sygnalu_s
+
+    czas_od_sygnalu_s += 1
+
+    if napiecie < KRYTYCZNE_NAPIECIE_MV:
+        hub.light.on(Color.RED)
+        if czas_od_sygnalu_s >= ODSTEP_MIEDZY_SYGNALAMI_S:
+            hub.speaker.beep(1200, 300)
+            czas_od_sygnalu_s = 0
+
+    elif napiecie < NISKIE_NAPIECIE_MV or brakujace_huby:
+        hub.light.on(Color.YELLOW)
+        if czas_od_sygnalu_s >= ODSTEP_MIEDZY_SYGNALAMI_S:
+            hub.speaker.beep(800, 300)
+            czas_od_sygnalu_s = 0
+
+    else:
+        hub.light.on(Color.GREEN)
+
+
+# -------------------- PĘTLA GŁÓWNA --------------------
+
+while True:
+    obsluz_przyciski()
+
+    czas_od_sprawdzenia_baterii_ms += 100
+    if czas_od_sprawdzenia_baterii_ms >= CZESTOTLIWOSC_SPRAWDZANIA_BATERII_MS:
+        czas_od_sprawdzenia_baterii_ms = 0
+        napiecie, brakujace_huby = sprawdz_baterie()
+        pokaz_stan_baterii(napiecie, brakujace_huby)
 
     wait(100)
