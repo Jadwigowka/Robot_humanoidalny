@@ -3,6 +3,9 @@ from pybricks.pupdevices import Motor, ColorSensor, UltrasonicSensor, ForceSenso
 from pybricks.parameters import Button, Color, Direction, Port, Side, Stop
 from pybricks.robotics import DriveBase
 from pybricks.tools import wait, StopWatch
+from pybricks.messaging import BLERadio
+# Set up.
+radio = BLERadio(broadcast_channel=4, observe_channels=[0,1,2,3,5,6])
 
 hub = PrimeHub()
 
