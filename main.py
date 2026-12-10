@@ -22,6 +22,10 @@ def display_error(type,hub):
         error.append(0)
 
     if type == "low_battery":
-        error.append(1)
+        error.append(100)
 
 
+    for i in range(len(error)):
+        if i % 2 == 0:
+            wait(1)
+    PrimeHub.speaker.beep(error(i), 100)
