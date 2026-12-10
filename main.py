@@ -8,18 +8,18 @@ from pybricks.messaging import BLERadio
 # Set up.
 radio = BLERadio(broadcast_channel=0, observe_channels=[1,2,3,4,5,6])
 battery_state = {}
-
+battery_state_left_arm =
 hub = PrimeHub()
 
 def check_battery():
     if hub.battery.voltage() < 7500: #Sprawdzanie czy główny hub ma odpowiedni poziom bateri
-        battery_state["main_hub"] = "bad"
+        display_error()
     if battery_state_left_arm < 7500:
-        battery_state["left_arm"] = "bad"
+        display_error()
 def display_error(type,hub):
     error = []
     if hub == "main_hub":
-        error.append(0)
+        error.append(1000)
 
     if type == "low_battery":
         error.append(100)
