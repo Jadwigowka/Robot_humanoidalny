@@ -5,7 +5,9 @@ komend nadawanych na kanale 0.
 """
 
 from pybricks.hubs import PrimeHub
-from pybricks.parameters import Color
+from pybricks.parameters import Color, Port, Direction
+from pybricks.pupdevices import Motor
+from pybricks.robotics import DriveBase
 from pybricks.tools import wait
 from pybricks.messaging import BLERadio
 
@@ -29,7 +31,10 @@ radio = BLERadio(
     broadcast_channel=MOJ_KANAL,
     observe_channels=[KANAL_GLOWNY]
 )
-
+Obracanie_tułowia = Motor(Port.A, Direction.CLOCKWISE)
+Podnoszenie_tułowia_1 = Motor(Port.B, Direction.CLOCKWISE)
+Podnoszenie_tułowia_2 = Motor(Port.C, Direction.CLOCKWISE)
+Podnoszenie_tułowia = DriveBase(Podnoszenie_tułowia_1, Podnoszenie_tułowia_2, 56, 114)
 # Zapamiętujemy ostatnią komendę widoczną przy uruchomieniu.
 # Dzięki temu hub nie wykona ponownie starej komendy po restarcie.
 ostatni_numer_komendy = -1
@@ -53,16 +58,26 @@ def pokaz_stan_baterii(napiecie):
 
 
 def zatrzymaj_silniki():
-    """Miejsce na zatrzymanie silników przypisanych do tego huba."""
-    # TODO: Po ustaleniu portów silników dodaj tutaj ich zatrzymanie.
-    # Sam komunikat nie zatrzymuje fizycznie silników.
-    print("STOP odebrany – zatrzymanie silników nie jest jeszcze skonfigurowane.")
-
+    """Zatrzymuje silniki tego huba: obrót tułowia i podnoszenie tułowia."""
+    Obracanie_tułowia.stop()
+    Podnoszenie_tułowia.hold()
+    print("STOP odebrany – silniki zatrzymane.")
 
 def wykonaj_gest(numer_gestu):
     """Uruchamia gest o podanym numerze."""
     # TODO: Dodaj ruchy właściwe dla tego modułu.
     print("Odebrano gest:", numer_gestu)
+
+def obrot_tulowia(numer_gestu):
+    """Uruchamia gest o podanym numerze."""
+    # TODO: Dodaj ruchy właściwe dla tego modułu.
+    print("Odebrano gest:", numer_gestu)
+
+def podniesienie_tulowia(numer_gestu):
+    """Uruchamia gest o podanym numerze."""
+    # TODO: Dodaj ruchy właściwe dla tego modułu.
+    print("Odebrano gest:", numer_gestu)
+
 
 
 def obsluz_komende(wiadomosc):

@@ -5,7 +5,8 @@ komend nadawanych na kanale 0.
 """
 
 from pybricks.hubs import PrimeHub
-from pybricks.parameters import Color
+from pybricks.parameters import Color, Port
+from pybricks.pupdevices import ColorLightMatrix
 from pybricks.tools import wait
 from pybricks.messaging import BLERadio
 
@@ -29,7 +30,10 @@ radio = BLERadio(
     broadcast_channel=MOJ_KANAL,
     observe_channels=[KANAL_GLOWNY]
 )
-
+matryca_lewa_dół = ColorLightMatrix(Port.A)
+matryca_lewa_góra = ColorLightMatrix(Port.B)
+matryca_prawa_góra = ColorLightMatrix(Port.C)
+matryca_prawa_dół = ColorLightMatrix(Port.D)
 # Zapamiętujemy ostatnią komendę widoczną przy uruchomieniu.
 # Dzięki temu hub nie wykona ponownie starej komendy po restarcie.
 ostatni_numer_komendy = -1
@@ -38,6 +42,25 @@ wiadomosc = radio.observe(KANAL_GLOWNY)
 
 if isinstance(wiadomosc, tuple) and len(wiadomosc) == 5:
     ostatni_numer_komendy = wiadomosc[0]
+# Pod tym komentarzenm będą emocje
+emocje = {
+  "zlosc": [[], [], [], []],
+  "radosc": [[], [], [], []],
+  "smutek": [[], [], [], []],
+  "zdziwienie": [[], [], [], []],
+  "zauroczenie": [[], [], [], []],
+  "strach": [[], [], [], []],
+  "wstret": [[], [], [], []],
+  "wstyd": [[], [], [], []],
+  "zazdrosc": [[], [], [], []],
+  "duma": [[], [], [], []],
+  "ulga": [[], [], [], []],
+  "nadzieja": [[], [], [], []],
+  "rozczarowanie": [[], [], [], []],
+  "ekscytacja": [[], [], [], []],
+  "nostalgia": [[], [], [], []]
+}
+
 
 
 # -------------------- FUNKCJE --------------------
@@ -50,6 +73,11 @@ def pokaz_stan_baterii(napiecie):
         hub.light.on(Color.YELLOW)
     else:
         hub.light.on(Color.GREEN)
+
+def wyswietl_emocje(emocja):
+    """Pokazuje emocję na czterech matrycach."""
+    # TODO: Uzupełnić wzory w słowniku emocje i wyświetlić je na matrycach.
+    print("Emocja:", emocja)
 
 
 def zatrzymaj_silniki():
