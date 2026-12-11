@@ -1,7 +1,10 @@
 import pyttsx3
+class TTS:
 
-engine = pyttsx3.init()
-def say()
-engine.setProperty('rate', 50)  # Speed of speech
-engine.say("Hello! This is running completely offline.")
-engine.runAndWait()
+    engine = pyttsx3.init()
+
+    def say(text, volume), speech_rate:
+        engine.setProperty('volume',volume)        # setting up volume level  between 0 and 1
+        engine.setProperty('rate', speech_rate)  # Speed of speech
+        engine.say(text)
+        engine.runAndWait()
