@@ -29,7 +29,10 @@ radio = BLERadio(
     broadcast_channel=MOJ_KANAL,
     observe_channels=[KANAL_GLOWNY]
 )
-
+matryca_lewa_dół = ColorLightMatrix(Port.A)
+matryca_lewa_góra = ColorLightMatrix(Port.B)
+matryca_prawa_góra = ColorLightMatrix(Port.C)
+matryca_prawa_dół = ColorLightMatrix(Port.D)
 # Zapamiętujemy ostatnią komendę widoczną przy uruchomieniu.
 # Dzięki temu hub nie wykona ponownie starej komendy po restarcie.
 ostatni_numer_komendy = -1
