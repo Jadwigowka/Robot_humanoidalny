@@ -58,7 +58,7 @@ def pokaz_stan_baterii(napiecie):
 def zatrzymaj_silniki():
     """Miejsce na zatrzymanie silników przypisanych do tego huba."""
     Obracanie_tułowia.stop()
-    Obracanie_tułowia.hold()
+    Podnoszenie_tułowia.hold()
     print("STOP odebrany – zatrzymanie silników nie jest jeszcze skonfigurowane.")
 
 def wykonaj_gest(numer_gestu):
@@ -66,10 +66,16 @@ def wykonaj_gest(numer_gestu):
     # TODO: Dodaj ruchy właściwe dla tego modułu.
     print("Odebrano gest:", numer_gestu)
 
-def wykonaj_gest(numer_gestu):
+def obrot_tulowia(numer_gestu):
     """Uruchamia gest o podanym numerze."""
     # TODO: Dodaj ruchy właściwe dla tego modułu.
     print("Odebrano gest:", numer_gestu)
+
+def podniesienie_tulowia(numer_gestu):
+    """Uruchamia gest o podanym numerze."""
+    # TODO: Dodaj ruchy właściwe dla tego modułu.
+    print("Odebrano gest:", numer_gestu)
+
 
 
 def obsluz_komende(wiadomosc):

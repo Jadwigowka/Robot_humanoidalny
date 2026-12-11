@@ -41,6 +41,25 @@ wiadomosc = radio.observe(KANAL_GLOWNY)
 
 if isinstance(wiadomosc, tuple) and len(wiadomosc) == 5:
     ostatni_numer_komendy = wiadomosc[0]
+# Pod tym komentarzenm będą emocje
+emocje = {
+  "zlosc": [[], [], [], []],
+  "radosc": [[], [], [], []],
+  "smutek": [[], [], [], []],
+  "zdziwienie": [[], [], [], []],
+  "zauroczenie": [[], [], [], []],
+  "strach": [[], [], [], []],
+  "wstret": [[], [], [], []],
+  "wstyd": [[], [], [], []],
+  "zazdrosc": [[], [], [], []],
+  "duma": [[], [], [], []],
+  "ulga": [[], [], [], []],
+  "nadzieja": [[], [], [], []],
+  "rozczarowanie": [[], [], [], []],
+  "ekscytacja": [[], [], [], []],
+  "nostalgia": [[], [], [], []]
+}
+
 
 
 # -------------------- FUNKCJE --------------------
@@ -53,6 +72,8 @@ def pokaz_stan_baterii(napiecie):
         hub.light.on(Color.YELLOW)
     else:
         hub.light.on(Color.GREEN)
+
+def wyswietl_emocje(emocja):
 
 
 def zatrzymaj_silniki():
