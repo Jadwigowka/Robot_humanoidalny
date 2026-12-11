@@ -41,10 +41,3 @@ Szczegóły znajdują się w folderze `documentation/`.
 - **Prawy przycisk:** wysyła komendę wykonania gestu nr 1.
 
 **Uwaga:** obsługa komend STOP i gestu jest na razie szkieletem. W plikach modułów nie przypisano jeszcze silników do portów, więc odebranie komendy STOP nie zatrzymuje fizycznie silników.
-
-## Ważne ograniczenia
-
-- Progi baterii 7500 mV i 7000 mV są wartościami roboczymi. Należy je sprawdzić na używanych hubach.
-- Program wymaga Pybricks z obsługą `pybricks.messaging.BLERadio`.
-- Komunikacja Bluetooth typu broadcast/observe nie daje potwierdzenia wykonania komendy.
-- Przed testami ruchu należy przygotować niezależny sposób odcięcia zasilania.
