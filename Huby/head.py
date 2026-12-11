@@ -76,9 +76,15 @@ def pokaz_stan_baterii(napiecie):
 
 def wyswietl_emocje(emocja):
     """Pokazuje emocję na czterech matrycach."""
-    # TODO: Uzupełnić wzory w słowniku emocje i wyświetlić je na matrycach.
     print("Emocja:", emocja)
-
+    if emocja in emocje:
+        wzory = emocje[emocja]
+        for i in range(4):
+            # Zabezpieczenie przed pustą listą podczas testów
+            if len(wzory[i]) == 9:
+                matryce[i].on(wzory[i])
+    else:
+        print("Nieznana emocja:", emocja)
 
 def zatrzymaj_silniki():
     """Miejsce na zatrzymanie silników przypisanych do tego huba."""
