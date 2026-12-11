@@ -5,7 +5,8 @@ komend nadawanych na kanale 0.
 """
 
 from pybricks.hubs import PrimeHub
-from pybricks.parameters import Color
+from pybricks.parameters import Color, Port
+from pybricks.pupdevices import ColorLightMatrix
 from pybricks.tools import wait
 from pybricks.messaging import BLERadio
 
@@ -74,6 +75,9 @@ def pokaz_stan_baterii(napiecie):
         hub.light.on(Color.GREEN)
 
 def wyswietl_emocje(emocja):
+    """Pokazuje emocję na czterech matrycach."""
+    # TODO: Uzupełnić wzory w słowniku emocje i wyświetlić je na matrycach.
+    print("Emocja:", emocja)
 
 
 def zatrzymaj_silniki():

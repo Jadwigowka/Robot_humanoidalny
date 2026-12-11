@@ -1,7 +1,7 @@
 import os
 from google import genai
 from google.genai import types
-from text_to_speech.py import TTS 
+from text_to_speech import TTS
 
 def rusz_robota(kierunek: str, dystans_cm: int):
     """Porusza robotem w kierunku ('przod', 'tyl', 'lewo', 'prawo') o dystans w cm."""
@@ -27,7 +27,8 @@ def obsluz_komende(tekst: str):
 
     if odpowiedz.function_calls:
         for call in odpowiedz.function_calls:
-            
+            wynik = {"status": "nieznana funkcja"}   # gdy model zawoła coś, czego nie obsługujemy
+
             if call.name == "rusz_robota":
                 kierunek = call.args["kierunek"]
                 dystans = call.args["dystans_cm"]

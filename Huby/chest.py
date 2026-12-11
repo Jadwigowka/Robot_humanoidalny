@@ -5,7 +5,9 @@ komend nadawanych na kanale 0.
 """
 
 from pybricks.hubs import PrimeHub
-from pybricks.parameters import Color
+from pybricks.parameters import Color, Port, Direction
+from pybricks.pupdevices import Motor
+from pybricks.robotics import DriveBase
 from pybricks.tools import wait
 from pybricks.messaging import BLERadio
 
@@ -56,10 +58,10 @@ def pokaz_stan_baterii(napiecie):
 
 
 def zatrzymaj_silniki():
-    """Miejsce na zatrzymanie silników przypisanych do tego huba."""
+    """Zatrzymuje silniki tego huba: obrót tułowia i podnoszenie tułowia."""
     Obracanie_tułowia.stop()
     Podnoszenie_tułowia.hold()
-    print("STOP odebrany – zatrzymanie silników nie jest jeszcze skonfigurowane.")
+    print("STOP odebrany – silniki zatrzymane.")
 
 def wykonaj_gest(numer_gestu):
     """Uruchamia gest o podanym numerze."""
