@@ -1,80 +1,110 @@
-# chest hub (channel 1)
-#
-# What it does:
-#   1. Sends the battery of this hub to the central hub (and shows it on this hub's light too:
-#      green = fine, yellow = low, red = critical).
-#   2. Listens for commands from the central hub and runs the ones meant for this hub.
-#      A command is 5 numbers: (command_number, target, command, arg1, arg2) - see main.py.
-#
-# Write your own motor code where it says "YOUR CODE".
-# Do not change MY_CHANNEL - it is the channel of this hub.
+"""Program huba: Klatka (kanał 1).
+
+Hub wysyła napięcie swojej baterii do huba głównego i nasłuchuje
+komend nadawanych na kanale 0.
+"""
 
 from pybricks.hubs import PrimeHub
 from pybricks.parameters import Color
 from pybricks.tools import wait
 from pybricks.messaging import BLERadio
 
-# --- change this number for your hub ---
-#   chest = 1,  head = 2,  right arm = 3,  left arm = 4
-MY_CHANNEL = 1
 
-# --- numbers you can change (millivolts: 7500 = 7.5 V) ---
-LOW_MV = 7500
-CRITICAL_MV = 7000
+# -------------------- KONFIGURACJA --------------------
 
-# --- setup ---
+MOJ_KANAL = 1
+KANAL_GLOWNY = 0
+CEL_WSZYSTKIE_HUBY = 6
+
+NISKIE_NAPIECIE_MV = 7500
+KRYTYCZNE_NAPIECIE_MV = 7000
+
+CZAS_OCZEKIWANIA_NA_RADIO_MS = 1500
+
+
+# -------------------- INICJALIZACJA --------------------
+
 hub = PrimeHub()
-# We send on MY_CHANNEL and listen to channel 0 (that is where the central hub sends commands)
-radio = BLERadio(broadcast_channel=MY_CHANNEL, observe_channels=[0])
+radio = BLERadio(
+    broadcast_channel=MOJ_KANAL,
+    observe_channels=[KANAL_GLOWNY]
+)
 
-# When we start, the last command may still be "in the air". Remember it, so we do NOT run it.
-last_command_number = -1
-wait(1500)               # wait a moment so the radio can receive something
-message = radio.observe(0)
-if message is not None:
-    last_command_number = message[0]
+# Zapamiętujemy ostatnią komendę widoczną przy uruchomieniu.
+# Dzięki temu hub nie wykona ponownie starej komendy po restarcie.
+ostatni_numer_komendy = -1
+wait(CZAS_OCZEKIWANIA_NA_RADIO_MS)
+wiadomosc = radio.observe(KANAL_GLOWNY)
 
-# --- this part repeats forever (about 10 times per second) ---
-while True:
+if isinstance(wiadomosc, tuple) and len(wiadomosc) == 5:
+    ostatni_numer_komendy = wiadomosc[0]
 
-    # ===== Send our battery to the central hub, show it on our light =====
-    battery = hub.battery.voltage()
-    radio.broadcast(battery)   # one number: the battery in millivolts
 
-    if battery < CRITICAL_MV:
+# -------------------- FUNKCJE --------------------
+
+def pokaz_stan_baterii(napiecie):
+    """Pokazuje stan baterii kolorem światła huba."""
+    if napiecie < KRYTYCZNE_NAPIECIE_MV:
         hub.light.on(Color.RED)
-    elif battery < LOW_MV:
+    elif napiecie < NISKIE_NAPIECIE_MV:
         hub.light.on(Color.YELLOW)
     else:
         hub.light.on(Color.GREEN)
 
-    # ===== Check if the central hub sent a new command =====
-    # (observe gives None when nothing was received in the last second)
-    message = radio.observe(0)
-    if message is not None:
-        command_number = message[0]      # the 5 numbers of the command
-        target = message[1]
-        command = message[2]
-        arg1 = message[3]
-        arg2 = message[4]
 
-        if command_number != last_command_number:      # is it a NEW command?
-            last_command_number = command_number
+def zatrzymaj_silniki():
+    """Miejsce na zatrzymanie silników przypisanych do tego huba."""
+    # TODO: Po ustaleniu portów silników dodaj tutaj ich zatrzymanie.
+    # Sam komunikat nie zatrzymuje fizycznie silników.
+    print("STOP odebrany – zatrzymanie silników nie jest jeszcze skonfigurowane.")
 
-            if target == MY_CHANNEL or target == 6:    # is it for us (or for all hubs = 6)?
 
-                if command == 0:
-                    print("STOP")
-                    # YOUR CODE: stop the motors here
+def wykonaj_gest(numer_gestu):
+    """Uruchamia gest o podanym numerze."""
+    # TODO: Dodaj ruchy właściwe dla tego modułu.
+    print("Odebrano gest:", numer_gestu)
 
-                elif command == 1:
-                    print("Gesture", arg1)
-                    # YOUR CODE: do gesture number arg1 here
 
-                # more commands can go here, for example:
-                # elif command == 2:
-                #     ...
+def obsluz_komende(wiadomosc):
+    """Sprawdza i wykonuje nową komendę skierowaną do tego huba."""
+    global ostatni_numer_komendy
 
-    # ---- YOUR OTHER CODE (motors, face, ...) goes here ----
+    if not isinstance(wiadomosc, tuple) or len(wiadomosc) != 5:
+        return
+
+    numer, cel, komenda, argument_1, argument_2 = wiadomosc
+
+    # Numer komendy musi być liczbą z zakresu 1–255.
+    if not isinstance(numer, int) or numer < 1 or numer > 255:
+        return
+
+    if numer == ostatni_numer_komendy:
+        return
+
+    ostatni_numer_komendy = numer
+
+    if cel != MOJ_KANAL and cel != CEL_WSZYSTKIE_HUBY:
+        return
+
+    if komenda == 0:
+        zatrzymaj_silniki()
+    elif komenda == 1:
+        wykonaj_gest(argument_1)
+    else:
+        print("Nieznany numer komendy:", komenda)
+
+
+# -------------------- PĘTLA GŁÓWNA --------------------
+
+while True:
+    # Wysyłamy napięcie baterii w miliwoltach.
+    napiecie = hub.battery.voltage()
+    radio.broadcast(napiecie)
+    pokaz_stan_baterii(napiecie)
+
+    # Odczytujemy ostatnią aktualną wiadomość z huba głównego.
+    wiadomosc = radio.observe(KANAL_GLOWNY)
+    if wiadomosc is not None:
+        obsluz_komende(wiadomosc)
 
     wait(100)

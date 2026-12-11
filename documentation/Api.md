@@ -1,92 +1,75 @@
-# Kanały
-0 - główny Hub
+# Protokół komunikacji między hubami
 
-1 - klatka piersiowa
+## Kanały
 
-2 - głowa
+| Kanał | Przeznaczenie | Stan |
+|---:|---|---|
+| 0 | Hub główny – nadaje komendy | Używany |
+| 1 | Klatka piersiowa | Używany |
+| 2 | Głowa | Używany |
+| 3 | Prawe ramię | Używany |
+| 4 | Lewe ramię | Używany |
+| 5 | Miednica | Zarezerwowany |
+| 6 | Adres komendy „wszystkie huby” – nie jest osobnym kanałem | Używany jako cel |
+| 7 | Prawa noga | Zarezerwowany |
+| 8 | Lewa noga | Zarezerwowany |
 
-3 - prawe ramie
+Hub główny nadaje na kanale 0 i obserwuje kanały 1–4. Każdy moduł nadaje na własnym kanale i obserwuje kanał 0.
 
-4 - lewe ramie
+## Sposób komunikacji
 
-5 - miednica
+Projekt korzysta z `BLERadio` z biblioteki `pybricks.messaging`. Nie jest wymagane parowanie hubów. Każdy nadajnik publikuje dane na jednym kanale, a odbiorniki odczytują ostatnią aktualną wiadomość przez `radio.observe(numer_kanalu)`.
 
-6 - wszystko
+Metoda `observe()` zwraca odebrane dane albo `None`, gdy nie ma aktualnej wiadomości. Dane z huba mogą być mniej niezawodne, gdy jest on jednocześnie połączony z komputerem lub innym urządzeniem.
 
-7 - prawa noga
+## Format komendy
 
-8 - lewa noga
+Hub główny wysyła krotkę pięciu liczb:
 
-# Jak to działa
-
-Huby rozmawiają ze sobą przez Bluetooth (`BLERadio`). Każdy hub **nadaje** na swoim kanale (`broadcast`),
-a inne huby mogą go **słuchać** (`observe`). Nie ma parowania.
-
-- Hub główny (kanał 0) nadaje **komendy**.
-- Pozostałe huby (kanały 1-4, później 5, 7, 8) nadają swoją **baterię**.
-- Każdy hub kończyny słucha tylko kanału 0. Hub główny słucha kanałów kończyn (teraz 1-4).
-
-# Komenda (hub główny, kanał 0)
-
-Komenda to 5 liczb:
-
-```
-(numer_komendy, cel, komenda, arg1, arg2)
+```python
+(numer_komendy, cel, komenda, argument_1, argument_2)
 ```
 
-| Liczba | Znaczenie |
+| Pole | Znaczenie |
 |---|---|
-| `numer_komendy` | zmienia się przy każdej nowej komendzie (1-255, potem znowu od 1). Po tym huby poznają, że komenda jest **nowa** |
-| `cel` | kto ma wykonać komendę: 1, 2, 3, 4 = jeden hub (jego kanał), **6 = wszystkie huby** |
-| `komenda` | co zrobić (tabela poniżej) |
-| `arg1`, `arg2` | dodatkowe liczby, np. `arg1` = numer gestu. Gdy niepotrzebne, wysyłamy 0 |
+| `numer_komendy` | Numer od 1 do 255; zwiększany przy każdej komendzie |
+| `cel` | Kanał docelowego modułu albo `6` dla wszystkich modułów |
+| `komenda` | Kod czynności do wykonania |
+| `argument_1` | Pierwszy argument, np. numer gestu |
+| `argument_2` | Drugi argument; obecnie niewykorzystywany |
+
+Po numerze komendy moduł rozpoznaje, czy wiadomość jest nowa. Po osiągnięciu 255 licznik wraca do 1.
 
 ## Lista komend
 
-| `komenda` | Nazwa | `arg1` | `arg2` | Działa teraz? |
-|---|---|---|---|---|
-| 0 | STOP (zatrzymaj silniki) | 0 | 0 | w kodzie jest miejsce na kod hubów, na razie tylko `print` |
-| 1 | GEST | numer gestu | 0 | j.w. |
-| 2-9 | wolne | | | do ustalenia przez zespół |
+| Kod | Nazwa | Argument 1 | Argument 2 | Aktualna implementacja |
+|---:|---|---|---|---|
+| 0 | STOP | 0 | 0 | Odbiór jest obsługiwany; zatrzymanie silników wymaga przypisania portów |
+| 1 | GEST | Numer gestu | 0 | Odbiór jest obsługiwany; ruch gestu nie jest jeszcze zaprogramowany |
+| 2–9 | Wolne | — | — | Do ustalenia |
 
-Propozycja na później (do zatwierdzenia): 2 = emocja (głowa), 3 = zacznij mówić, 4 = przestań mówić.
+## Komendy wysyłane przyciskami
 
-## Przyciski na hubie głównym
+- Lewy przycisk: `(numer, 6, 0, 0, 0)` – STOP dla wszystkich modułów.
+- Prawy przycisk: `(numer, 6, 1, 1, 0)` – gest nr 1 dla wszystkich modułów.
 
-- **Lewy** przycisk wysyła STOP do wszystkich: `(numer, 6, 0, 0, 0)`
-- **Prawy** przycisk wysyła gest 1 do wszystkich: `(numer, 6, 1, 1, 0)`
+## Dane o baterii
 
-## Jak dodać własną komendę
+Każdy moduł wysyła na swoim kanale pojedynczą liczbę całkowitą – napięcie baterii w miliwoltach, np. `7850` oznacza 7,85 V. Hub główny odczytuje napięcia i wyświetla stan najniższego z nich.
 
-1. Wybierzcie wolny numer komendy (2-9) i wpiszcie go do tabeli wyżej.
-2. W pliku swojego huba dopiszcie pod `elif command == 1:` kolejny blok, np.:
+## Ograniczenia protokołu
 
-```python
-elif command == 2:
-    print("Emocja", arg1)
-    # TWÓJ KOD: pokaż twarz numer arg1
-```
+- Brak potwierdzenia ACK – nadajnik nie wie, czy odbiorca wykonał komendę.
+- Brak potwierdzenia zakończenia ruchu.
+- Numer komendy nie jest pełnym identyfikatorem wiadomości; po zawinięciu licznika może się powtórzyć.
+- Wysyłanie komend do wszystkich hubów nie gwarantuje jednoczesnego rozpoczęcia ruchu.
+- Wiadomości BLE mają ograniczony rozmiar. Obecna komenda jest mała i mieści się w limicie.
 
-3. W `main.py` skopiujcie jedną linię `radio.broadcast(...)` i zmieńcie liczby.
+## Dodawanie nowego modułu
 
-# Bateria (huby kończyn -> hub główny)
-
-Każdy hub kończyny nadaje na swoim kanale **jedną liczbę**: napięcie baterii w miliwoltach (np. `7850` = 7,85 V).
-
-Hub główny sprawdza baterię wszystkich hubów i pokazuje **najniższą** na swoim światełku:
-
-| Światło | Znaczenie | Napięcie |
-|---|---|---|
-| zielone | wszystko dobrze | 7500 mV lub więcej |
-| żółte | bateria niska (+ pisk co 30 s) | poniżej 7500 mV |
-| czerwone | bateria krytyczna (+ wyższy pisk co 30 s) | poniżej 7000 mV |
-
-Progi (`LOW_MV`, `CRITICAL_MV`) są na razie **zgadnięte**. Trzeba zmierzyć prawdziwe huby (pełny i prawie pusty) i poprawić.
-
-# Dobrze wiedzieć
-
-- Wiadomość może mieć maksymalnie 26 bajtów. Dlatego wysyłamy tylko kilka liczb.
-- Jeśli hub nic nie odebrał przez ostatnią sekundę, `observe` zwraca `None`. Hub główny wtedy wypisuje "No message from the hub on channel X".
-- Po włączeniu hub kończyny **nie wykonuje** komendy, która została jeszcze "w powietrzu" z poprzedniego razu (zapamiętuje jej numer).
-- Odbiór bywa mniej niezawodny, gdy hub jest jednocześnie połączony z komputerem. Testujcie wcześnie.
-- Nowy hub (miednica, nogi): skopiujcie `Huby/limb_template.py`, ustawcie `MY_CHANNEL` (5, 7 lub 8) i dopiszcie ten kanał do `observe_channels` w `main.py`.
+1. Przydziel mu wolny kanał.
+2. Utwórz osobny plik programu na ten hub.
+3. Ustaw `MOJ_KANAL` na przydzielony numer.
+4. Dodaj kanał do `KANALY_MODULOW` w `main.py`, aby hub główny monitorował jego baterię.
+5. Zaktualizuj tabelę kanałów i mapę sprzętową.
+6. Przetestuj komunikację bez podłączonych mechanizmów wykonujących ruch.
