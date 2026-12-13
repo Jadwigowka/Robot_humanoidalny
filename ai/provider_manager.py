@@ -183,13 +183,31 @@ class ProviderManager:
         return self.generate(system_instruction, messages)
 
     def generate_json(self, system_instruction, prompt, schema, history=None):
+        """Pobiera JSON; błędny format odpowiedzi uruchamia fallback."""
         messages = list(history or [])
         messages.append({"role": "user", "content": str(prompt)})
-        raw = self.generate(system_instruction, messages, schema, 0.1)
-        try:
-            return json.loads(raw)
-        except (TypeError, json.JSONDecodeError) as error:
-            raise ProviderError(f"Niepoprawny JSON od {self.last_provider}: {raw!r}") from error
+        errors = []
+
+        for name in self._order():
+            try:
+                raw = self._request(name, system_instruction, messages, schema, 0.1)
+                try:
+                    result = json.loads(raw)
+                except (TypeError, json.JSONDecodeError) as error:
+                    raise ProviderError(
+                        f"Niepoprawny JSON od {name}: {raw!r}"
+                    ) from error
+
+                self.last_provider = name
+                self.last_error = None
+                return result
+            except Exception as error:
+                self.last_error = str(error)
+                errors.append(f"{name}: {error}")
+
+        raise ProviderError(
+            "Żaden dostawca AI nie zwrócił poprawnego JSON.\\n" + "\\n".join(errors)
+        )
 
     def close(self):
         if self._gemini_client is not None:
