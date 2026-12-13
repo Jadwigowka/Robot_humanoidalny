@@ -1,14 +1,10 @@
 
 import asyncio
-import struct
 
 from bleak import BleakClient, BleakScanner
 
 
-PYBRICKS_COMMAND_EVENT_UUID = (
-    "c5f50002-8280-46da-89f4-6d8051e4aeef"
-)
-
+PYBRICKS_UUID = "c5f50002-8280-46da-89f4-6d8051e4aeef"
 HUB_NAME = "Pybricks Hub"
 
 
@@ -25,7 +21,7 @@ class RobotBridge:
         self.sequence = 0
 
     async def connect(self):
-        print("Szukanie głównego huba...")
+        print("Szukam głównego huba...")
 
         device = await BleakScanner.find_device_by_name(
             self.hub_name,
@@ -39,12 +35,11 @@ class RobotBridge:
         await self.client.connect()
 
         await self.client.start_notify(
-            PYBRICKS_COMMAND_EVENT_UUID,
+            PYBRICKS_UUID,
             self._receive
         )
 
         print("Połączono z hubem.")
-        print("Uruchom teraz program na hubie przyciskiem.")
 
     def _receive(self, sender, data):
         if not data or data[0] != 0x01:
@@ -52,38 +47,32 @@ class RobotBridge:
 
         self.buffer.extend(data[1:])
 
-        while self.buffer:
+        while b"\n" in self.buffer:
+            line, _, rest = self.buffer.partition(b"\n")
+            self.buffer = bytearray(rest)
 
-            message_type = self.buffer[0]
+            try:
+                message = line.decode().strip()
 
-            if message_type == ord("R"):
-                del self.buffer[0]
-                self.ready.set()
+                if message == "R":
+                    self.ready.set()
 
-            elif message_type == ord("A"):
+                elif message.startswith("A|"):
+                    parts = message.split("|")
 
-                if len(self.buffer) < 3:
-                    break
+                    if len(parts) == 3:
+                        self.responses.put_nowait(
+                            (int(parts[1]), parts[2])
+                        )
 
-                sequence = self.buffer[1]
-                status = self.buffer[2]
+            except (ValueError, UnicodeDecodeError):
+                continue
 
-                del self.buffer[:3]
-
-                self.responses.put_nowait(
-                    (sequence, status)
-                )
-
-            else:
-                del self.buffer[0]
-
-    async def wait_until_ready(self, timeout=60):
+    async def wait_ready(self, timeout=60):
         await asyncio.wait_for(
             self.ready.wait(),
-            timeout=timeout
+            timeout
         )
-
-        print("Bridge gotowy.")
 
     async def send_command(
         self,
@@ -92,38 +81,28 @@ class RobotBridge:
         arg1=0,
         arg2=0
     ):
-        if self.client is None or not self.client.is_connected:
+        if not self.client or not self.client.is_connected:
             raise ConnectionError("Hub nie jest połączony.")
 
         if target not in (1, 2, 3, 4, 6):
             raise ValueError("Nieprawidłowy kanał.")
 
-        if not 0 <= command <= 255:
-            raise ValueError("Nieprawidłowy kod komendy.")
+        # Aktualnie dozwolony jest tylko STOP.
+        if command != 0:
+            raise ValueError("Nieobsługiwana komenda.")
 
-        if not -32768 <= arg1 <= 32767:
-            raise ValueError("Nieprawidłowy argument 1.")
-
-        if not -32768 <= arg2 <= 32767:
-            raise ValueError("Nieprawidłowy argument 2.")
-
-        await asyncio.wait_for(
-            self.ready.wait(),
-            timeout=10
-        )
-
+        await self.wait_ready(timeout=10)
         self.ready.clear()
 
-        self.sequence = (self.sequence % 255) + 1
+        self.sequence = self.sequence % 255 + 1
 
         packet = (
-            b"C"
-            + bytes((self.sequence, target, command))
-            + struct.pack("<hh", arg1, arg2)
-        )
+            f"C|{self.sequence}|{target}|{command}|"
+            f"{arg1}|{arg2}\n"
+        ).encode()
 
         await self.client.write_gatt_char(
-            PYBRICKS_COMMAND_EVENT_UUID,
+            PYBRICKS_UUID,
             b"\x06" + packet,
             response=True
         )
@@ -136,10 +115,13 @@ class RobotBridge:
         if sequence != self.sequence:
             raise RuntimeError("Nieprawidłowe potwierdzenie.")
 
-        if status != 0:
+        if status != "OK":
             raise RuntimeError("Hub odrzucił komendę.")
 
-        return True
+        return {
+            "accepted": True,
+            "sequence": sequence
+        }
 
     async def disconnect(self):
         if self.client and self.client.is_connected:

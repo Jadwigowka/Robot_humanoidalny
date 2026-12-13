@@ -1,149 +1,211 @@
 
 import os
-import json
 import asyncio
 
 from google import genai
 from bridge_pc import RobotBridge
 
 
-API_KEY = os.environ["GEMINI_API_KEY"]
+# -------------------- KONFIGURACJA --------------------
 
-CHAT_MODEL = "gemini-2.5-flash"
-ROBOTICS_MODEL = "gemini-robotics-er-1.5-preview"
+FLASH_MODEL = "gemini-3.8-flash"
+ROBOTICS_MODEL = "gemini-robotics-er-2-preview"
 
-client = genai.Client(api_key=API_KEY)
+client = genai.Client(
+    api_key=os.environ["GEMINI_API_KEY"]
+)
 
 robot = RobotBridge()
 
-conversation = []
 
-CHAT_PROMPT = """
-Jesteś sztuczną inteligencją sterującą robotem humanoidalnym LEGO SPIKE Prime.
+# -------------------- SCHEMATY --------------------
 
-Rozmawiasz naturalnie z użytkownikiem.
-Masz własną osobowość, ale nie udajesz, że wykonałeś ruch,
-jeśli nie otrzymałeś potwierdzenia.
-
-Jeżeli użytkownik prosi o ruch robota, przekaż jego intencję
-do modułu Robotics AI.
-Nie wymyślaj wykonanych czynności.
-"""
-
-ROBOTICS_PROMPT = """
-Jesteś modułem interpretacji poleceń dla robota humanoidalnego.
-
-Otrzymujesz polecenie użytkownika i określasz, czy wymaga
-ono działania robota.
-
-Zwracaj wyłącznie JSON w formacie:
-
-{
-    "action": "none",
-    "target": 6,
-    "command": 0,
-    "arg1": 0,
-    "arg2": 0,
-    "explanation": "opis"
+FLASH_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "intent": {
+            "type": "STRING",
+            "enum": [
+                "NO_ACTION",
+                "STOP_ROBOT",
+                "ROBOT_ACTION"
+            ]
+        },
+        "description": {
+            "type": "STRING"
+        }
+    },
+    "required": ["intent", "description"]
 }
 
-Dostępne obecnie komendy:
-0 = STOP
 
-Komendy ruchu nie są jeszcze zaimplementowane.
-Nie twórz nieistniejących komend.
-Jeśli polecenie nie wymaga działania, użyj action = none.
-Jeśli użytkownik prosi o niezaimplementowany ruch,
-również użyj action = none i wyjaśnij ograniczenie.
-"""
+ROBOTICS_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "action": {
+            "type": "STRING",
+            "enum": [
+                "NONE",
+                "STOP",
+                "UNSUPPORTED"
+            ]
+        },
+        "target": {
+            "type": "INTEGER"
+        },
+        "arg1": {
+            "type": "INTEGER"
+        },
+        "arg2": {
+            "type": "INTEGER"
+        },
+        "reason": {
+            "type": "STRING"
+        }
+    },
+    "required": [
+        "action",
+        "target",
+        "arg1",
+        "arg2",
+        "reason"
+    ]
+}
 
 
-async def interpret_command(message):
+# -------------------- GEMINI FLASH --------------------
+
+def analyze_with_flash(instruction):
+
+    response = client.models.generate_content(
+        model=FLASH_MODEL,
+        contents=instruction,
+        config={
+            "system_instruction": """
+            Jesteś modułem analizy poleceń robota.
+
+            Nie prowadzisz rozmowy.
+            Rozpoznajesz intencję polecenia.
+
+            STOP_ROBOT oznacza jednoznaczne żądanie zatrzymania robota.
+            ROBOT_ACTION oznacza żądanie innego działania robota.
+            NO_ACTION oznacza brak żądania sterowania robotem.
+
+            Nie uznawaj pytań o robota za polecenia ruchu.
+            """,
+            "response_mime_type": "application/json",
+            "response_json_schema": FLASH_SCHEMA
+        }
+    )
+
+    if not response.text:
+        raise RuntimeError("Flash zwrócił pustą odpowiedź.")
+
+    return response.parsed or __import__("json").loads(response.text)
+
+
+# -------------------- ROBOTICS ER --------------------
+
+def analyze_with_robotics(instruction, flash_result):
+
     response = client.models.generate_content(
         model=ROBOTICS_MODEL,
         contents=[
-            ROBOTICS_PROMPT,
-            "Polecenie użytkownika: " + message
-        ]
+            "Polecenie źródłowe: " + instruction,
+            "Analiza Gemini Flash: " + str(flash_result)
+        ],
+        config={
+            "system_instruction": """
+            Jesteś modułem analizy działań robota humanoidalnego.
+
+            Dostępna implementacja:
+            - STOP: zatrzymanie wszystkich modułów.
+
+            Gesty, chodzenie, obracanie tułowia i mimika
+            nie są obecnie dostępne przez protokół PC.
+
+            Nie wymyślaj komend.
+            Jeżeli nie ma obsługiwanej czynności, zwróć NONE
+            albo UNSUPPORTED.
+
+            Polecenie STOP musi oznaczać rzeczywiste żądanie
+            zatrzymania robota.
+            """,
+            "response_mime_type": "application/json",
+            "response_json_schema": ROBOTICS_SCHEMA
+        }
     )
 
-    text = response.text.strip()
-    text = text.replace("```json", "").replace("```", "").strip()
+    if not response.text:
+        raise RuntimeError("Robotics-ER zwrócił pustą odpowiedź.")
 
-    return json.loads(text)
-
-
-async def execute_robotics(message):
-    try:
-        result = await interpret_command(message)
-
-        if result["action"] == "none":
-            return result["explanation"]
-
-        if result["action"] == "stop":
-            await robot.send_command(
-                target=6,
-                command=0
-            )
-            return "Wysłano polecenie STOP."
-
-        return "Nieznana komenda."
-
-    except Exception as error:
-        return "Błąd modułu robotycznego: " + str(error)
+    return response.parsed or __import__("json").loads(response.text)
 
 
-async def chat(message):
-    conversation.append({
-        "role": "user",
-        "parts": [{"text": message}]
-    })
+# -------------------- WALIDACJA --------------------
 
-    response = client.models.generate_content(
-        model=CHAT_MODEL,
-        contents=[
-            CHAT_PROMPT,
-            *conversation
-        ]
+def validate_action(flash, robotics):
+
+    if flash["intent"] == "NO_ACTION":
+        return False
+
+    if flash["intent"] != "STOP_ROBOT":
+        return False
+
+    if robotics["action"] != "STOP":
+        return False
+
+    if robotics["target"] != 6:
+        return False
+
+    return True
+
+
+# -------------------- BRIDGE MODELI --------------------
+
+async def process_instruction(instruction):
+
+    flash_result = await asyncio.to_thread(
+        analyze_with_flash,
+        instruction
     )
 
-    answer = response.text
+    robotics_result = await asyncio.to_thread(
+        analyze_with_robotics,
+        instruction,
+        flash_result
+    )
 
-    conversation.append({
-        "role": "model",
-        "parts": [{"text": answer}]
-    })
+    if not validate_action(flash_result, robotics_result):
+        return {
+            "executed": False,
+            "flash": flash_result,
+            "robotics": robotics_result
+        }
 
-    robotics_result = await execute_robotics(message)
+    result = await robot.send_command(
+        target=6,
+        command=0,
+        arg1=0,
+        arg2=0
+    )
 
-    print("\nRobotics AI:", robotics_result)
+    return {
+        "executed": True,
+        "robot": result,
+        "flash": flash_result,
+        "robotics": robotics_result
+    }
 
-    return answer
 
+# -------------------- POŁĄCZENIE Z ROBOTEM --------------------
 
-async def main():
+async def initialize():
     await robot.connect()
-    await robot.wait_until_ready()
+    await robot.wait_ready()
 
-    print("\nAI ROBOT GOTOWY")
-    print("Wpisz 'exit', aby zakończyć.\n")
-
-    try:
-        while True:
-            message = input("Ty: ").strip()
-
-            if message.lower() == "exit":
-                break
-
-            if not message:
-                continue
-
-            answer = await chat(message)
-            print("\nAI:", answer)
-
-    finally:
-        await robot.disconnect()
+    print("Gemini Robot Bridge: READY")
 
 
-if __name__ == "__main__":
-    asyncio.run(main())
+async def shutdown():
+    await robot.disconnect()
