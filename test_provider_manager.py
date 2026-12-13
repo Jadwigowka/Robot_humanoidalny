@@ -98,9 +98,9 @@ def test_load_env_file():
     temp = tempfile.TemporaryDirectory()
     env_path = Path(temp.name) / ".env"
     env_path.write_text(
-        'ROBOT_TEST_KEY="test-value"\\n'
-        'ROBOT_TEST_COMMENT=value # komentarz\\n'
-        '# komentarz\\n',
+        'ROBOT_TEST_KEY="test-value"\n'
+        'ROBOT_TEST_COMMENT=value # komentarz\n'
+        '# komentarz\n',
         encoding="utf-8",
     )
     os.environ.pop("ROBOT_TEST_KEY", None)
