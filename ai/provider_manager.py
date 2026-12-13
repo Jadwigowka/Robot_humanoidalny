@@ -75,12 +75,14 @@ class ProviderManager:
 
     def _order(self):
         configured = self.config["providers"]
-        candidates = [
-            self.active_provider,
-            *self.config.get("fallback", []),
-            *configured.keys()
-        ]
+        fallback = self.config.get("fallback", []) if self.config.get("fallback_enabled", True) else []
+        candidates = [self.active_provider, *fallback]
         return list(dict.fromkeys(name for name in candidates if name in configured))
+
+    def set_fallback_enabled(self, enabled):
+        self.config["fallback_enabled"] = bool(enabled)
+        self.save_config()
+        return self.config["fallback_enabled"]
 
     @staticmethod
     def _key(name, settings):
