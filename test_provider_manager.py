@@ -82,7 +82,7 @@ def test_json_fallback_disabled():
     try:
         manager.generate_json("system", "pytanie", {"type": "OBJECT"})
     except ProviderError as error:
-        assert "Nie zwrócił poprawnego JSON" in str(error)
+        assert "Żaden dostawca AI" in str(error)
     else:
         raise AssertionError("Oczekiwano ProviderError")
 
