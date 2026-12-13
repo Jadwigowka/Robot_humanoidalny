@@ -1,6 +1,7 @@
 {
     "active_provider": "gemini",
     "fallback": ["groq", "deepseek", "openrouter"],
+    "fallback_enabled": true,
     "request_timeout": 45,
     "providers": {
         "gemini": {"enabled": true, "model": "gemini-3.8-flash", "api_key_env": "GEMINI_API_KEY"},
