@@ -1,0 +1,6 @@
+
+google-genai
+bleak
+SpeechRecognition
+PyAudio
+pyttsx3

@@ -1,47 +1,157 @@
+
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$PROJECT_DIR"
 
-installed_any=false
+echo "======================================"
+echo "  Instalator robota humanoidalnego"
+echo "  Linux"
+echo "======================================"
 
-if [[ -f requirements.txt ]]; then
-	python3 -m pip install -r requirements.txt
-	installed_any=true
+# Sprawdzenie pliku zależności.
+if [[ ! -f requirements.txt ]]; then
+    echo "BŁĄD: Brak requirements.txt."
+    exit 1
 fi
 
-if [[ -f pyproject.toml || -f setup.py ]]; then
-	python3 -m pip install .
-	installed_any=true
+# Wykrywanie Pythona.
+PYTHON=""
+
+for candidate in python3.12 python3.11 python3; do
+    if command -v "$candidate" >/dev/null 2>&1; then
+        PYTHON="$candidate"
+        break
+    fi
+done
+
+if [[ -z "$PYTHON" ]]; then
+    echo "BŁĄD: Nie znaleziono Pythona 3."
+    echo "Zainstaluj Python 3.11 lub nowszy."
+    exit 1
 fi
 
-if [[ -f package.json ]]; then
-	if ! command -v npm >/dev/null 2>&1; then
-		echo "Błąd: wymagany jest Node.js i npm." >&2
-		exit 1
-	fi
-	if [[ -f package-lock.json ]]; then
-		npm ci
-	else
-		npm install
-	fi
-	installed_any=true
+echo "[1/5] Python:"
+"$PYTHON" --version
+
+# Zależności systemowe.
+echo "[2/5] Instalowanie zależności systemowych..."
+
+if command -v apt-get >/dev/null 2>&1; then
+
+    if [[ "$EUID" -eq 0 ]]; then
+        SUDO=""
+    elif command -v sudo >/dev/null 2>&1; then
+        SUDO="sudo"
+    else
+        echo "BŁĄD: Potrzebne jest sudo."
+        exit 1
+    fi
+
+    $SUDO apt-get update
+    $SUDO apt-get install -y \
+        python3-venv \
+        python3-dev \
+        portaudio19-dev \
+        libportaudio2 \
+        espeak-ng \
+        libespeak1
+
+elif command -v dnf >/dev/null 2>&1; then
+
+    sudo dnf install -y \
+        python3-devel \
+        portaudio-devel \
+        espeak-ng
+
+elif command -v pacman >/dev/null 2>&1; then
+
+    sudo pacman -Sy --needed \
+        python \
+        python-pip \
+        portaudio \
+        espeak-ng
+
+elif command -v brew >/dev/null 2>&1; then
+
+    brew install portaudio espeak-ng
+
+else
+
+    echo "UWAGA: Nie rozpoznano menedżera pakietów."
+    echo "Zainstaluj PortAudio i eSpeak ręcznie."
+
 fi
 
-if [[ -f package.xml ]]; then
-	if ! command -v rosdep >/dev/null 2>&1; then
-		echo "Błąd: znaleziono package.xml, ale rosdep nie jest dostępny. Zainstaluj ROS i rosdep." >&2
-		exit 1
-	fi
-	rosdep install --from-paths . --ignore-src -r -y
-	installed_any=true
+# Środowisko wirtualne.
+echo "[3/5] Tworzenie środowiska Python..."
+
+if [[ ! -d ".venv" ]]; then
+    "$PYTHON" -m venv .venv
 fi
 
-if [[ "$installed_any" == false ]]; then
-	echo "Nie znaleziono requirements.txt, pyproject.toml, setup.py, package.json ani package.xml."
-	echo "Dodaj plik z zależnościami projektu i uruchom skrypt ponownie."
-	exit 1
+VENV_PYTHON="$PROJECT_DIR/.venv/bin/python"
+
+if [[ ! -x "$VENV_PYTHON" ]]; then
+    echo "BŁĄD: Nie udało się utworzyć środowiska."
+    exit 1
 fi
 
-echo "Instalacja zależności zakończona."
+# Aktualizacja narzędzi.
+echo "[4/5] Aktualizacja pip..."
+
+"$VENV_PYTHON" -m pip install --upgrade pip setuptools wheel
+
+# Biblioteki projektu.
+echo "[5/5] Instalowanie bibliotek..."
+
+"$VENV_PYTHON" -m pip install -r requirements.txt
+
+# Kontrola instalacji.
+echo ""
+echo "Sprawdzanie bibliotek..."
+
+"$VENV_PYTHON" - <<'PY'
+import importlib
+
+modules = {
+    "google.genai": "Gemini API",
+    "bleak": "Bluetooth BLE",
+    "speech_recognition": "Speech Recognition",
+    "pyaudio": "Mikrofon",
+    "pyttsx3": "Text To Speech",
+}
+
+failed = []
+
+for module, description in modules.items():
+    try:
+        importlib.import_module(module)
+        print(f"[OK] {description}")
+    except Exception as error:
+        print(f"[BŁĄD] {description}: {error}")
+        failed.append(module)
+
+if failed:
+    raise SystemExit(
+        "Nie udało się zainstalować wszystkich bibliotek: "
+        + ", ".join(failed)
+    )
+
+print("\nWszystkie biblioteki zostały poprawnie załadowane.")
+PY
+
+echo ""
+echo "======================================"
+echo " Instalacja zakończona."
+echo "======================================"
+echo ""
+echo "Aktywacja środowiska:"
+echo "source .venv/bin/activate"
+echo ""
+echo "Uruchomienie symulatora:"
+echo "python test_simulation.py"
+echo ""
+echo "Uruchomienie robota:"
+echo "python chat_test.py"
