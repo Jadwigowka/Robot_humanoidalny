@@ -4,10 +4,11 @@ import asyncio
 import json
 import os
 
-from google import genai
-from google.genai import types
+genai = None
+types = None
 
 from bridge_pc import RobotBridge
+from ai.provider_manager import ProviderManager
 from robot_simulator import RobotSimulator
 from ai.text_to_speech import TTS
 from ai.robot_memory import RobotMemory
@@ -19,6 +20,7 @@ ROBOTICS_MODEL = "gemini-robotics-er-2-preview"
 client = None
 flash_chat = None
 chat_lock = None
+provider_manager = None
 robot = None
 simulation_mode = False
 tts_enabled = True
@@ -140,7 +142,9 @@ def parse_response(response):
 
 def check_initialized():
     if client is None:
-        raise RuntimeError("Gemini nie jest zainicjalizowane.")
+        raise RuntimeError(
+            "Ta funkcja wymaga GEMINI_API_KEY. Zwykły chat może działać przez innego providera."
+        )
 
 
 def speak(text):
@@ -314,40 +318,37 @@ def parse_emotion_command(message):
     return emotion if emotion in available else None
 
 
-def _send_chat_message(message):
-    response = flash_chat.send_message(message)
-    if not response.text:
-        raise RuntimeError("Gemini nie zwróciło odpowiedzi.")
-    return response.text
-
-
 async def chat(message, audio_data=None):
-    """Prowadzi rozmowę, zapisuje pamięć i opcjonalnie analizuje ton głosu."""
-    check_initialized()
-    if flash_chat is None:
-        raise RuntimeError("Sesja rozmowy nie została utworzona.")
+    """Prowadzi rozmowę przez wybranego providera i zachowuje lokalną pamięć."""
+    if provider_manager is None:
+        raise RuntimeError("Menedżer providerów nie został zainicjalizowany.")
     if not isinstance(message, str) or not message.strip():
         raise ValueError("Wiadomość nie może być pusta.")
 
     message = message.strip()
-
     if message.lower().startswith("zapamiętaj:"):
         fact = message.split(":", 1)[1].strip()
         if fact:
             memory.add_fact(fact)
 
     async with chat_lock:
-        context = memory.build_context()
+        facts = memory.get_facts(limit=30)
+        context = "\n".join(f"- {category}: {content}" for category, content in facts)
+        system_instruction = CHAT_INSTRUCTIONS
         if context:
-            prompt = (
-                "Poniższy kontekst pochodzi z lokalnej pamięci robota. "
-                "Używaj go tylko wtedy, gdy jest związany z pytaniem.\n\n"
-                f"{context}\n\nNowa wiadomość użytkownika:\n{message}"
+            system_instruction += (
+                "\n\nLOKALNA PAMIĘĆ ROBOTA (fakty zapisane przez użytkownika):\n"
+                + context
+                + "\nUżywaj tych informacji tylko, gdy są związane z pytaniem."
             )
-        else:
-            prompt = message
-
-        answer = await asyncio.to_thread(_send_chat_message, prompt)
+        history = [
+            {"role": role, "content": content}
+            for role, content in memory.get_recent_messages(limit=8)
+        ]
+        answer = await asyncio.to_thread(
+            provider_manager.generate_text, system_instruction, message, history
+        )
+        used_provider = provider_manager.last_provider
         memory.add_message("user", message)
         memory.add_message("assistant", answer)
 
@@ -409,18 +410,19 @@ async def chat(message, audio_data=None):
             f"(pewność modelu: {voice_emotion['confidence']:.2f})."
         )
 
+    answer += f"\n\n[AI] Odpowiedział dostawca: {used_provider}."
     speak(answer)
-    return {"response": answer, "execution": execution, "voice_emotion": voice_emotion}
+    return {
+        "response": answer,
+        "execution": execution,
+        "voice_emotion": voice_emotion,
+        "provider": used_provider,
+    }
 
 
 def reset_chat():
-    """Rozpoczyna nową sesję Gemini bez kasowania lokalnej pamięci."""
-    global flash_chat
-    check_initialized()
-    flash_chat = client.chats.create(
-        model=FLASH_MODEL,
-        config=types.GenerateContentConfig(system_instruction=CHAT_INSTRUCTIONS),
-    )
+    """Czyści historię rozmowy, zachowując zapisane fakty i konfigurację."""
+    memory.clear_messages()
 
 
 def get_memory_summary():
@@ -438,24 +440,32 @@ def set_tts_enabled(enabled):
 
 
 async def initialize(connect_robot=True, simulation=False):
-    """Uruchamia Gemini i wybiera fizyczny bridge albo symulator."""
-    global client, flash_chat, chat_lock, robot, simulation_mode
+    """Uruchamia wielu-providerowy chat i opcjonalne funkcje Gemini-only."""
+    global client, flash_chat, chat_lock, provider_manager, robot, simulation_mode, genai, types
 
     if simulation and connect_robot:
         raise ValueError("W trybie symulacji nie można łączyć się z hubami.")
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        raise RuntimeError("Brak GEMINI_API_KEY.")
-    if client is not None:
+    if provider_manager is not None:
         raise RuntimeError("Bridge jest już zainicjalizowany.")
 
-    client = genai.Client(api_key=api_key)
+    provider_manager = ProviderManager()
     chat_lock = asyncio.Lock()
     simulation_mode = simulation
-    flash_chat = client.chats.create(
-        model=FLASH_MODEL,
-        config=types.GenerateContentConfig(system_instruction=CHAT_INSTRUCTIONS),
-    )
+
+    # Gemini pozostaje opcjonalne dla analizy audio i Robotics-ER.
+    if os.getenv("GEMINI_API_KEY"):
+        try:
+            from google import genai as google_genai
+            from google.genai import types as google_types
+        except ImportError as error:
+            raise RuntimeError("Zainstaluj google-genai, aby używać funkcji Gemini.") from error
+        genai = google_genai
+        types = google_types
+        client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+        flash_chat = None
+    else:
+        client = None
+        flash_chat = None
 
     if simulation:
         robot = RobotSimulator()
@@ -474,16 +484,19 @@ async def initialize(connect_robot=True, simulation=False):
 
 async def shutdown():
     """Zamyka połączenia i zwalnia zasoby."""
-    global client, flash_chat, chat_lock, robot, simulation_mode
+    global client, flash_chat, chat_lock, provider_manager, robot, simulation_mode
 
     if robot is not None:
         await robot.disconnect()
     if client is not None:
         client.close()
+    if provider_manager is not None:
+        provider_manager.close()
 
     client = None
     flash_chat = None
     chat_lock = None
+    provider_manager = None
     robot = None
     simulation_mode = False
-    print("Gemini Bridge: STOPPED")
+    print("Robot AI: STOPPED")
