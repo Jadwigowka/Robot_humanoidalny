@@ -2,6 +2,8 @@
 
 Hub wysyła napięcie swojej baterii do huba głównego i nasłuchuje
 komend nadawanych na kanale 0.
+
+Silniki tego huba: port A – obrót tułowia, port B – noga lewa, port C – noga prawa.
 """
 
 from pybricks.hubs import PrimeHub
@@ -31,6 +33,7 @@ radio = BLERadio(
     broadcast_channel=MOJ_KANAL,
     observe_channels=[KANAL_GLOWNY]
 )
+# Silniki: port A – obrót tułowia, port B – noga lewa, port C – noga prawa.
 Noga_lewa = Motor(Port.B, Direction.CLOCKWISE)
 Noga_prawa = Motor(Port.C, Direction.CLOCKWISE)
 Obracanie_tułowia = Motor(Port.A, Direction.CLOCKWISE)
@@ -57,7 +60,11 @@ def pokaz_stan_baterii(napiecie):
 
 
 def zatrzymaj_silniki():
-    """Zatrzymuje silniki tego huba: obrót tułowia i podnoszenie tułowia."""
+    """Zatrzymuje silniki tego huba.
+
+    Nogi (porty B i C) są trzymane w miejscu (hold), a obrót tułowia (port A)
+    jest tylko zatrzymany (stop) i może się swobodnie obracać.
+    """
     Noga_lewa.hold()
     Noga_prawa.hold()
     Obracanie_tułowia.stop()
@@ -69,7 +76,7 @@ def wykonaj_gest(numer_gestu):
     print("Odebrano gest:", numer_gestu)
 
 def obrot_tulowia(predkosc, stopnie):
-    """Uruchamia gest o podanym numerze."""
+    """Obraca tułów o podaną liczbę stopni z podaną prędkością (port A)."""
     Obracanie_tułowia.run_angle(predkosc, stopnie)
     print("Odebrano gest:", numer_gestu)
 

@@ -1,11 +1,14 @@
-"""Program huba: Lewe (kanał 4).
+"""Program huba: Lewe ramię (kanał 4).
 
 Hub wysyła napięcie swojej baterii do huba głównego i nasłuchuje
 komend nadawanych na kanale 0.
+
+Silniki tego huba: port A – bark (pitch), B – bark (roll), C – bark (yaw), D – łokieć (pitch).
 """
 
 from pybricks.hubs import PrimeHub
-from pybricks.parameters import Color
+from pybricks.parameters import Color, Port, Direction
+from pybricks.pupdevices import Motor
 from pybricks.tools import wait
 from pybricks.messaging import BLERadio
 
@@ -29,6 +32,7 @@ radio = BLERadio(
     broadcast_channel=MOJ_KANAL,
     observe_channels=[KANAL_GLOWNY]
 )
+# Silniki ramienia: port A – bark (pitch), B – bark (roll), C – bark (yaw), D – łokieć (pitch).
 shoulder_pitch = Motor(Port.A, Direction.CLOCKWISE)
 shoulder_roll = Motor(Port.B, Direction.CLOCKWISE)
 shoulder_yaw = Motor(Port.C, Direction.CLOCKWISE)
@@ -56,14 +60,12 @@ def pokaz_stan_baterii(napiecie):
 
 
 def zatrzymaj_silniki():
-    """Miejsce na zatrzymanie silników przypisanych do tego huba."""
-    # TODO: Po ustaleniu portów silników dodaj tutaj ich zatrzymanie.
-    # Sam komunikat nie zatrzymuje fizycznie silników.
+    """Zatrzymuje wszystkie silniki ramienia i trzyma je w miejscu."""
     shoulder_pitch.hold()
     shoulder_roll.hold()
     shoulder_yaw.hold()
     elbow_pitch.hold()
-    print("STOP odebrany – zatrzymanie silników nie jest jeszcze skonfigurowane.")
+    print("STOP odebrany – silniki zatrzymane.")
 
 
 def wykonaj_gest(numer_gestu):

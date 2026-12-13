@@ -9,10 +9,10 @@
 | 2 | Głowa | Używany |
 | 3 | Prawe ramię | Używany |
 | 4 | Lewe ramię | Używany |
-| 5 | Miednica | Zarezerwowany |
+| 5 | Prawa noga | Zarezerwowany |
 | 6 | Adres komendy „wszystkie huby” – nie jest osobnym kanałem | Używany jako cel |
-| 7 | Prawa noga | Zarezerwowany |
-| 8 | Lewa noga | Zarezerwowany |
+| 7 | Lewa noga | Zarezerwowany |
+| 8 | Wolny | Nieprzydzielony |
 
 Hub główny nadaje na kanale 0 i obserwuje kanały 1–4. Każdy moduł nadaje na własnym kanale i obserwuje kanał 0.
 
@@ -44,9 +44,9 @@ Po numerze komendy moduł rozpoznaje, czy wiadomość jest nowa. Po osiągnięci
 
 | Kod | Nazwa | Argument 1 | Argument 2 | Aktualna implementacja |
 |---:|---|---|---|---|
-| 0 | STOP | 0 | 0 | Odbiór jest obsługiwany; zatrzymanie silników wymaga przypisania portów |
+| 0 | STOP | 0 | 0 | Moduł zatrzymuje swoje silniki (`hold()` / `stop()`); nie sprawdzone jeszcze na fizycznym robocie |
 | 1 | GEST | Numer gestu | 0 | Odbiór jest obsługiwany; ruch gestu nie jest jeszcze zaprogramowany |
-| 2–9 | Wolne | — | — | Do ustalenia |
+| 2–9 | Wolne | — | — | Do ustalenia (funkcja `wyswietl_emocje` w `head.py` istnieje, ale nie jest jeszcze podpięta do komendy) |
 
 ## Komendy wysyłane przyciskami
 

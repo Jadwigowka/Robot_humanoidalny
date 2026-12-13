@@ -24,7 +24,8 @@ Każdy program modułu:
 - pokazuje stan baterii własnym światłem;
 - odbiera komendy z kanału 0;
 - sprawdza format i numer komendy;
-- kieruje obsługę STOP lub gestu do odpowiedniej funkcji.
+- kieruje obsługę STOP lub gestu do odpowiedniej funkcji;
+- po komendzie STOP zatrzymuje silniki przypisane w swoim programie.
 
 ### `templates/limb_templates.py`
 
@@ -41,9 +42,11 @@ Jest przykładowym szablonem programu modułowego. Po zmianie kanału i dostosow
 
 ## Czego jeszcze brakuje
 
-- właściwych funkcji sterowania silnikami;
+- właściwych funkcji sterowania silnikami (poza zatrzymywaniem);
+- sprawdzenia na robocie kierunków obrotu i zakresów ruchu silników;
+- podpięcia emocji (`wyswietl_emocje`) do komendy oraz listy `matryce` i wzorów w `head.py`;
 - zaprogramowanych gestów;
 - potwierdzeń odbioru i wykonania komend;
 - watchdogu komunikacji;
-- pełnej obsługi przyszłych modułów miednicy i nóg;
+- obsługi przyszłych modułów nóg (kanały 5 i 7);
 - testów na fizycznym robocie.

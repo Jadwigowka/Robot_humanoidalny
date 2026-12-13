@@ -2,7 +2,9 @@
 
 ## Aktualny stan
 
-Obecna komenda STOP jest odbierana przez programy modułów, ale funkcja zatrzymania silników nie została jeszcze połączona z konkretnymi silnikami. Do czasu uzupełnienia mapy portów nie wolno traktować jej jako działającego zatrzymania awaryjnego.
+Komenda STOP jest odbierana przez programy modułów. Po jej odebraniu moduł zatrzymuje silniki przypisane w swoim programie: `hold()` trzyma silnik w miejscu, a `stop()` go zwalnia. Nie zostało to jeszcze sprawdzone na fizycznym robocie.
+
+Silniki nadal pozostają zasilane, więc STOP nie jest odcięciem zasilania. Bluetooth nie gwarantuje też, że komenda dotrze do każdego modułu. Nie wolno traktować STOP jako działającego zatrzymania awaryjnego, dopóki nie zostanie przetestowany na sprzęcie i uzupełniony niezależnym odcięciem zasilania.
 
 ## Wymagane zabezpieczenia przed uruchomieniem ruchu
 

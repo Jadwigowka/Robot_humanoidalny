@@ -2,11 +2,14 @@
 
 Hub wysyła napięcie swojej baterii do huba głównego i nasłuchuje
 komend nadawanych na kanale 0.
+
+Sprzęt tego huba: cztery matryce świetlne 3x3 (porty A–D) tworzące twarz 6x6
+oraz silnik uszu (port E).
 """
 
 from pybricks.hubs import PrimeHub
-from pybricks.parameters import Color, Port
-from pybricks.pupdevices import ColorLightMatrix
+from pybricks.parameters import Color, Port, Direction
+from pybricks.pupdevices import ColorLightMatrix, Motor
 from pybricks.tools import wait
 from pybricks.messaging import BLERadio
 
@@ -30,7 +33,8 @@ radio = BLERadio(
     broadcast_channel=MOJ_KANAL,
     observe_channels=[KANAL_GLOWNY]
 )
-uszy = Motor(Port.E, Direction.CLOCKWISE)
+uszy = Motor(Port.E, Direction.CLOCKWISE)   # port E: silnik uszu
+# Matryce 3x3, razem twarz 6x6 (porty A–D):
 matryca_lewa_dół = ColorLightMatrix(Port.A)
 matryca_lewa_góra = ColorLightMatrix(Port.B)
 matryca_prawa_góra = ColorLightMatrix(Port.C)
@@ -43,7 +47,9 @@ wiadomosc = radio.observe(KANAL_GLOWNY)
 
 if isinstance(wiadomosc, tuple) and len(wiadomosc) == 5:
     ostatni_numer_komendy = wiadomosc[0]
-# Pod tym komentarzenm będą emocje
+# Wzory emocji. Każda emocja ma 4 listy (po jednej na matrycę), a każda lista ma 9 kolorów.
+# Pusta lista = wzór jeszcze nie narysowany, wtedy matryca zostaje bez zmian.
+# TODO: zdefiniować listę `matryce` (używa jej wyswietl_emocje) i wpisać wzory.
 emocje = {
   "zlosc": [[], [], [], []],
   "radosc": [[], [], [], []],
@@ -88,10 +94,9 @@ def wyswietl_emocje(emocja):
         print("Nieznana emocja:", emocja)
 
 def zatrzymaj_silniki():
-    """Miejsce na zatrzymanie silników przypisanych do tego huba."""
+    """Zatrzymuje silnik tego huba (uszy, port E) i trzyma go w miejscu."""
     uszy.hold()
-    # Sam komunikat nie zatrzymuje fizycznie silników.
-    print("STOP odebrany – zatrzymanie silników nie jest jeszcze skonfigurowane.")
+    print("STOP odebrany – silniki zatrzymane.")
 
 
 def wykonaj_gest(numer_gestu):

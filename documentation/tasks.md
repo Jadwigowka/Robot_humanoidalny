@@ -8,19 +8,21 @@
 - [x] Odczyt baterii modułów przez hub główny.
 - [x] Podstawowa obsługa komend w czterech modułach.
 - [x] Przypisanie silników do portów.
-- [X] Rzeczywiste zatrzymywanie silników.
+- [x] Zatrzymywanie silników po komendzie STOP (w kodzie; do sprawdzenia na fizycznym robocie).
 - [ ] Implementacja gestów.
 - [ ] Potwierdzanie odbioru komend.
 - [ ] Potwierdzanie zakończenia ruchu.
 - [ ] Watchdog komunikacji.
-- [ ] Obsługa miednicy i nóg.
-- [ ] Obsługa matryc świetlnych.
+- [ ] Obsługa nóg (kanały 5 i 7).
+- [ ] Obsługa matryc świetlnych (jest lista emocji w `head.py`, wzory są jeszcze puste).
+- [ ] Podpięcie emocji do komendy i zdefiniowanie listy `matryce` w `head.py`.
+- [ ] Sprawdzenie na robocie kierunków obrotu i zakresów ruchu silników.
 - [ ] Testy na fizycznym robocie.
 
 ## Kolejność zalecanych prac
 
-1. Uzupełnić mapę portów i silników.
-2. Zaimplementować zatrzymywanie silników w każdym module.
+1. Sprawdzić na robocie mapę portów, kierunki obrotu i zakresy ruchu silników.
+2. Sprawdzić zatrzymywanie silników w każdym module.
 3. Przetestować komunikację i reakcję na STOP.
 4. Dodać watchdog i niezależne zabezpieczenie zasilania.
 5. Dodać pojedyncze ruchy o małym zakresie.

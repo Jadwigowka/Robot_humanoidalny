@@ -21,7 +21,7 @@
 - Lewy: komenda STOP do wszystkich modułów.
 - Prawy: komenda gestu nr 1 do wszystkich modułów.
 
-Na obecnym etapie moduły jedynie zgłaszają odebranie komendy. Ruchy nie są jeszcze zaprogramowane.
+Na obecnym etapie komenda STOP zatrzymuje silniki przypisane w programach modułów (nie sprawdzono tego jeszcze na fizycznym robocie), a komenda gestu tylko zgłasza odbiór. Gesty nie są jeszcze zaprogramowane.
 
 ## Testy przed ruchem
 
@@ -29,6 +29,7 @@ Na obecnym etapie moduły jedynie zgłaszają odebranie komendy. Ruchy nie są j
 - uruchom huby bez połączenia z komputerem, jeśli odbiór jest niestabilny;
 - sprawdź zachowanie po wyłączeniu jednego modułu;
 - sprawdź, czy brak danych jest sygnalizowany żółtym światłem huba głównego;
+- pierwszy test STOP z podłączonymi silnikami wykonaj, gdy robot jest zabezpieczony (np. na stojaku);
 - upewnij się, że istnieje niezależny sposób odcięcia zasilania.
 
 ## Ograniczenia testów
