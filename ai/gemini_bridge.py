@@ -16,6 +16,11 @@ RobotBridge:
 Aktualnie wykonywaną komendą jest wyłącznie STOP.
 """
 
+from robot_simulator import RobotSimulator
+
+robot = None
+simulation_mode = False
+
 import os
 import json
 import asyncio
@@ -349,7 +354,16 @@ async def process_instruction(instruction):
             "robotics": robotics_result
         }
 
-    # Etap 4: komunikacja z robotem.
+ 
+    # Etap 4: komunikacja z robotem lub symulatorem.
+    if robot is None:
+        return {
+            "executed": False,
+            "status": "NO_CONNECTION",
+            "flash": flash_result,
+            "robotics": robotics_result
+        }
+
     result = await robot.send_command(
         target=6,
         command=0,
@@ -359,11 +373,13 @@ async def process_instruction(instruction):
 
     return {
         "executed": True,
-        "status": "ACCEPTED",
+        "status": "SIMULATED" if simulation_mode else "ACCEPTED",
+        "simulated": simulation_mode,
         "robot": result,
         "flash": flash_result,
         "robotics": robotics_result
     }
+
 
 
 # ============================================================
@@ -415,7 +431,17 @@ async def chat(message):
         execution = await process_instruction(message)
 
     # Informacja o rzeczywistym wyniku sterowania.
-    if execution["status"] == "ACCEPTED":
+
+    if execution["status"] == "SIMULATED":
+
+        answer += (
+            "\n\n[TRYB SYMULACJI]\n"
+            "Polecenie STOP zostało poprawnie zweryfikowane "
+            "i przyjęte przez symulator. "
+            "Żaden fizyczny robot ani hub nie wykonał ruchu."
+        )
+
+    elif execution["status"] == "ACCEPTED":
 
         answer += (
             "\n\n[STEROWANIE ROBOTEM]\n"
@@ -423,6 +449,7 @@ async def chat(message):
             "do modułów. Nie otrzymano jeszcze potwierdzenia "
             "wykonania z poszczególnych hubów."
         )
+
 
     elif execution["status"] == "REJECTED":
 
@@ -461,23 +488,29 @@ def reset_chat():
 # INICJALIZACJA
 # ============================================================
 
-async def initialize(connect_robot=True):
-    """Uruchamia Gemini i opcjonalnie łączy się z robotem."""
+
+async def initialize(connect_robot=True, simulation=False):
+    """Uruchamia Gemini i wybiera prawdziwy bridge lub symulator."""
 
     global client
     global flash_chat
     global chat_lock
+    global robot
+    global simulation_mode
+
+    if simulation and connect_robot:
+        raise ValueError(
+            "W trybie symulacji nie można łączyć się z hubami."
+        )
 
     api_key = os.getenv("GEMINI_API_KEY")
 
     if not api_key:
         raise RuntimeError("Brak GEMINI_API_KEY.")
 
-    client = genai.Client(
-        api_key=api_key
-    )
-
+    client = genai.Client(api_key=api_key)
     chat_lock = asyncio.Lock()
+    simulation_mode = simulation
 
     flash_chat = client.chats.create(
         model=FLASH_MODEL,
@@ -486,16 +519,26 @@ async def initialize(connect_robot=True):
         )
     )
 
-    if connect_robot:
+    if simulation:
+        robot = RobotSimulator()
+        print("Gemini Bridge: SIMULATION READY")
+
+    elif connect_robot:
+        robot = RobotBridge()
         await robot.connect()
         await robot.wait_ready()
+        print("Gemini Bridge: ROBOT READY")
 
-    print("Gemini Chat Bridge: READY")
+    else:
+        robot = None
+        print("Gemini Bridge: CHAT ONLY")
+
 
 
 # ============================================================
 # ZAMYKANIE
 # ============================================================
+
 
 async def shutdown():
     """Zamyka połączenia."""
@@ -503,8 +546,11 @@ async def shutdown():
     global client
     global flash_chat
     global chat_lock
+    global robot
+    global simulation_mode
 
-    await robot.disconnect()
+    if robot is not None:
+        await robot.disconnect()
 
     if client is not None:
         client.close()
@@ -512,3 +558,5 @@ async def shutdown():
     client = None
     flash_chat = None
     chat_lock = None
+    robot = None
+    simulation_mode = False
