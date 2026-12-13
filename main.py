@@ -5,7 +5,9 @@ Prawy przycisk – wysłanie komendy wykonania gestu nr 1.
 
 Główny hub monitoruje również baterię pozostałych czterech hubów.
 """
-
+from usys import stdin, stdout
+from uselect import poll
+from ustruct import unpack
 from pybricks.hubs import PrimeHub
 from pybricks.parameters import Button, Color
 from pybricks.tools import wait
@@ -55,6 +57,46 @@ def wyslij_komende(cel, komenda, argument_1=0, argument_2=0):
     radio.broadcast(wiadomosc)
     print("Wysłano komendę:", wiadomosc)
 
+# -------------------- BRIDGE PC --------------------
+
+pc_input = poll()
+pc_input.register(stdin)
+
+def pc_gotowy():
+    """Informuje komputer, że hub może odebrać komendę."""
+    stdout.buffer.write(b"R")
+
+
+def obsluz_pc():
+    """Odbiera komendę z komputera i przekazuje ją do modułów."""
+
+    if not pc_input.poll(0):
+        return
+
+    dane = stdin.buffer.read(8)
+
+    if len(dane) != 8 or dane[0] != ord("C"):
+        return
+
+    numer = dane[1]
+    cel = dane[2]
+    komenda = dane[3]
+
+    argument_1, argument_2 = unpack("<hh", dane[4:8])
+
+    if cel not in (1, 2, 3, 4, 6):
+        stdout.buffer.write(bytes((ord("A"), numer, 1)))
+        pc_gotowy()
+        return
+
+    try:
+        wyslij_komende(cel, komenda, argument_1, argument_2)
+        stdout.buffer.write(bytes((ord("A"), numer, 0)))
+
+    except Exception:
+        stdout.buffer.write(bytes((ord("A"), numer, 1)))
+
+    pc_gotowy()
 
 def obsluz_przyciski():
     """Odczytuje przyciski głównego huba i wysyła odpowiednie komendy."""
@@ -119,13 +161,16 @@ def pokaz_stan_baterii(napiecie, brakujace_huby):
     else:
         hub.light.on(Color.GREEN)
 
+pc_gotowy()
 
 # -------------------- PĘTLA GŁÓWNA --------------------
 
 while True:
     obsluz_przyciski()
+    obsluz_pc()
 
     czas_od_sprawdzenia_baterii_ms += 100
+
     if czas_od_sprawdzenia_baterii_ms >= CZESTOTLIWOSC_SPRAWDZANIA_BATERII_MS:
         czas_od_sprawdzenia_baterii_ms = 0
         napiecie, brakujace_huby = sprawdz_baterie()

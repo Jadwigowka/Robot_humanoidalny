@@ -1,51 +1,189 @@
+
 import os
+import mimetypes
+
 from google import genai
 from google.genai import types
-from text_to_speech import TTS
 
-def rusz_robota(kierunek: str, dystans_cm: int):
-    """Porusza robotem w kierunku ('przod', 'tyl', 'lewo', 'prawo') o dystans w cm."""
-    pass
 
-def zatrzymaj_robota():
-    """Zatrzymuje robota."""
-    pass
+FLASH_MODEL = "gemini-3.8-flash"
+ROBOTICS_MODEL = "gemini-robotics-er-2-preview"
 
-client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
 
-czat = client.chats.create(
-    model="gemini-robotics-er-2-preview",  # <-- dedykowany model do robotyki
-    config=types.GenerateContentConfig(
-        system_instruction="Sterujesz robotem. Wywołuj funkcje i odpowiadaj krótko po polsku.",
-        tools=[rusz_robota, zatrzymaj_robota],
-        automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-    )
-)
+FLASH_INSTRUCTIONS = """
+Jesteś sztuczną inteligencją robota humanoidalnego LEGO SPIKE Prime.
 
-def obsluz_komende(tekst: str):
-    odpowiedz = czat.send_message(tekst)
+Rozmawiasz po polsku.
+Odpowiadasz naturalnie i konkretnie.
+Potrafisz rozpoznawać polecenia dotyczące robota.
 
-    if odpowiedz.function_calls:
-        for call in odpowiedz.function_calls:
-            wynik = {"status": "nieznana funkcja"}   # gdy model zawoła coś, czego nie obsługujemy
+Nie twierdzisz, że wykonałeś ruch, jeśli nie otrzymałeś
+potwierdzenia z systemu sterowania.
 
-            if call.name == "rusz_robota":
-                kierunek = call.args["kierunek"]
-                dystans = call.args["dystans_cm"]
-                # TUTAJ KOD RUCHU ROBOTA
-                wynik = {"status": "wykonano"}
+Nie wymyślasz możliwości robota.
+"""
 
-            elif call.name == "zatrzymaj_robota":
-                # TUTAJ KOD ZATRZYMANIA ROBOTA
-                wynik = {"status": "zatrzymano"}
 
-            odpowiedz_koncowa = czat.send_message(
-                types.Part.from_function_response(
-                    name=call.name,
-                    response=wynik
+ROBOTICS_INSTRUCTIONS = """
+Jesteś systemem planowania zadań dla robota humanoidalnego.
+
+Analizujesz polecenia użytkownika i przygotowujesz plan
+możliwy do wykonania przez robota.
+
+Uwzględniaj ograniczenia fizyczne robota.
+Nie wymyślaj czujników ani silników.
+Nie zakładaj, że funkcje niezaimplementowane już działają.
+
+Nie generujesz fikcyjnych potwierdzeń wykonania ruchu.
+Zwracasz plan i ewentualne wymagania.
+"""
+
+
+class GeminiAI:
+
+    def __init__(self):
+        api_key = os.getenv("GEMINI_API_KEY")
+
+        project = os.getenv("GOOGLE_CLOUD_PROJECT")
+
+        if not api_key:
+            raise RuntimeError("Brak GEMINI_API_KEY.")
+
+        if not project:
+            raise RuntimeError("Brak GOOGLE_CLOUD_PROJECT.")
+
+        # Model konwersacyjny
+        self.flash_client = genai.Client(
+            api_key=api_key
+        )
+
+        self.flash_chat = self.flash_client.chats.create(
+            model=FLASH_MODEL,
+            config=types.GenerateContentConfig(
+                system_instruction=FLASH_INSTRUCTIONS
+            )
+        )
+
+        # Model robotyczny
+        self.robotics_client = genai.Client(
+            enterprise=True,
+            project=project,
+            location=os.getenv(
+                "GOOGLE_CLOUD_LOCATION",
+                "global"
+            )
+        )
+
+    def chat(self, message):
+        """Zwykła rozmowa z Gemini Flash."""
+
+        response = self.flash_chat.send_message(message)
+
+        return response.text
+
+    def prepare_robotics_task(self, message):
+        """Przygotowuje polecenie dla modelu Robotics-ER."""
+
+        prompt = f"""
+        {ROBOTICS_INSTRUCTIONS}
+
+        Polecenie użytkownika:
+        {message}
+
+        Przygotuj precyzyjne zadanie dla systemu robotycznego.
+        Nie wykonuj żadnych ruchów.
+        """
+
+        response = self.flash_client.models.generate_content(
+            model=FLASH_MODEL,
+            contents=prompt
+        )
+
+        return response.text
+
+    def analyze_robotics(
+        self,
+        task,
+        image_path=None
+    ):
+        """Przekazuje zadanie do Gemini Robotics-ER."""
+
+        prompt = f"""
+        {ROBOTICS_INSTRUCTIONS}
+
+        Zadanie:
+        {task}
+
+        Przeanalizuj zadanie i przygotuj plan działania.
+        Jeżeli brakuje informacji, wskaż czego brakuje.
+        """
+
+        contents = [prompt]
+
+        if image_path:
+            mime_type, _ = mimetypes.guess_type(image_path)
+
+            if not mime_type:
+                raise ValueError("Nieznany format obrazu.")
+
+            with open(image_path, "rb") as file:
+                image_data = file.read()
+
+            contents.append(
+                types.Part.from_bytes(
+                    data=image_data,
+                    mime_type=mime_type
                 )
             )
-            TTS.say(odpowiedz_koncowa.text)
 
-    elif odpowiedz.text:
-        TTS.say(odpowiedz.text)
+        response = self.robotics_client.models.generate_content(
+            model=ROBOTICS_MODEL,
+            contents=contents
+        )
+
+        return response.text
+
+    def robot_task(self, message, image_path=None):
+        """
+        Przepływ:
+        Flash -> Robotics-ER -> Flash.
+        """
+
+        print("Gemini Flash przygotowuje zadanie...")
+
+        task = self.prepare_robotics_task(message)
+
+        print("Gemini Robotics-ER analizuje zadanie...")
+
+        plan = self.analyze_robotics(
+            task,
+            image_path
+        )
+
+        print("Gemini Flash przygotowuje odpowiedź...")
+
+        final_response = self.flash_client.models.generate_content(
+            model=FLASH_MODEL,
+            contents=f"""
+            Użytkownik poprosił o wykonanie zadania przez robota.
+
+            Zadanie:
+            {message}
+
+            Plan przygotowany przez Robotics-ER:
+            {plan}
+
+            Wyjaśnij użytkownikowi plan po polsku.
+            Nie twierdź, że robot wykonał zadanie.
+            """
+        )
+
+        return {
+            "task": task,
+            "plan": plan,
+            "answer": final_response.text
+        }
+
+    def close(self):
+        self.flash_client.close()
+        self.robotics_client.close()
