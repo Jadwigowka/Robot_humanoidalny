@@ -1,25 +1,4 @@
-
-"""Bridge rozmowy Gemini i sterowania robotem LEGO SPIKE Prime.
-
-Gemini Flash:
-- prowadzi rozmowę,
-- rozpoznaje polecenia użytkownika,
-- odpowiada po polsku.
-
-Gemini Robotics-ER 2:
-- analizuje polecenia dotyczące robota,
-- sprawdza, czy można je wykonać.
-
-RobotBridge:
-- wysyła zatwierdzone komendy przez BLE.
-
-Aktualnie wykonywaną komendą jest wyłącznie STOP.
-"""
-
-from robot_simulator import RobotSimulator
-
-robot = None
-simulation_mode = False
+"""Bridge rozmowy Gemini i sterowania robotem LEGO SPIKE Prime."""
 
 import os
 import json
@@ -29,6 +8,8 @@ from google import genai
 from google.genai import types
 
 from bridge_pc import RobotBridge
+from robot_simulator import RobotSimulator
+from ai.text_to_speech import TTS
 
 
 # ============================================================
@@ -38,12 +19,14 @@ from bridge_pc import RobotBridge
 FLASH_MODEL = "gemini-3.8-flash"
 ROBOTICS_MODEL = "gemini-robotics-er-2-preview"
 
-robot = RobotBridge()
-
 client = None
 flash_chat = None
-
 chat_lock = None
+
+robot = None
+simulation_mode = False
+
+tts_enabled = True
 
 
 # ============================================================
@@ -217,10 +200,23 @@ def parse_response(response):
 
 
 def check_initialized():
-    """Sprawdza inicjalizację modułów."""
+    """Sprawdza, czy Gemini zostało zainicjalizowane."""
 
     if client is None:
         raise RuntimeError("Gemini nie jest zainicjalizowane.")
+
+
+def speak(text):
+    """Odczytuje tekst na komputerze."""
+
+    if not tts_enabled:
+        return
+
+    try:
+        TTS.say(text)
+
+    except Exception as error:
+        print(f"[TTS] Błąd syntezatora mowy: {error}")
 
 
 # ============================================================
@@ -257,16 +253,16 @@ def analyze_with_robotics(instruction, flash_result):
     check_initialized()
 
     prompt = f"""
-    Polecenie użytkownika:
-    {instruction}
+Polecenie użytkownika:
+{instruction}
 
-    Analiza Gemini Flash:
-    {json.dumps(flash_result, ensure_ascii=False)}
+Analiza Gemini Flash:
+{json.dumps(flash_result, ensure_ascii=False)}
 
-    {ROBOTICS_INSTRUCTIONS}
+{ROBOTICS_INSTRUCTIONS}
 
-    Zwróć dane zgodne ze schematem JSON.
-    """
+Zwróć dane zgodne ze schematem JSON.
+"""
 
     config = types.GenerateContentConfig(
         system_instruction=ROBOTICS_INSTRUCTIONS,
@@ -322,7 +318,7 @@ async def process_instruction(instruction):
 
     instruction = instruction.strip()
 
-    # Etap 1: Gemini Flash.
+    # Etap 1: Gemini Flash rozpoznaje intencję.
     flash_result = await asyncio.to_thread(
         analyze_with_flash,
         instruction
@@ -338,7 +334,7 @@ async def process_instruction(instruction):
             "flash": flash_result
         }
 
-    # Etap 2: Gemini Robotics-ER.
+    # Etap 2: analiza Robotics-ER.
     robotics_result = await asyncio.to_thread(
         analyze_with_robotics,
         instruction,
@@ -354,8 +350,7 @@ async def process_instruction(instruction):
             "robotics": robotics_result
         }
 
- 
-    # Etap 4: komunikacja z robotem lub symulatorem.
+    # Etap 4: sprawdzenie połączenia.
     if robot is None:
         return {
             "executed": False,
@@ -364,6 +359,7 @@ async def process_instruction(instruction):
             "robotics": robotics_result
         }
 
+    # Etap 5: wysłanie komendy.
     result = await robot.send_command(
         target=6,
         command=0,
@@ -379,7 +375,6 @@ async def process_instruction(instruction):
         "flash": flash_result,
         "robotics": robotics_result
     }
-
 
 
 # ============================================================
@@ -403,9 +398,9 @@ async def chat(message):
 
     Przepływ:
     użytkownik -> Gemini Flash -> analiza polecenia
-    -> Robotics-ER -> walidacja -> robot.
+    -> Robotics-ER -> walidacja -> robot lub symulator.
 
-    Zwraca odpowiedź tekstową i wynik wykonania.
+    Odpowiedź jest dodatkowo odczytywana przez TTS.
     """
 
     check_initialized()
@@ -418,19 +413,29 @@ async def chat(message):
 
     message = message.strip()
 
-    # Ochrona historii rozmowy przed równoczesnymi wiadomościami.
     async with chat_lock:
 
-        # Zwykła odpowiedź konwersacyjna.
+        # 1. Odpowiedź konwersacyjna.
         answer = await asyncio.to_thread(
             _send_chat_message,
             message
         )
 
-        # Niezależna analiza polecenia sterującego.
-        execution = await process_instruction(message)
+        # 2. Niezależna analiza polecenia.
+        # Jej awaria nie może przerwać zwykłej rozmowy.
+        try:
+            execution = await process_instruction(message)
 
-    # Informacja o rzeczywistym wyniku sterowania.
+        except Exception as error:
+            print(f"[AI] Błąd analizy polecenia: {error}")
+
+            execution = {
+                "executed": False,
+                "status": "ANALYSIS_ERROR",
+                "error": str(error)
+            }
+
+    # Informacja o wyniku sterowania.
 
     if execution["status"] == "SIMULATED":
 
@@ -450,7 +455,6 @@ async def chat(message):
             "wykonania z poszczególnych hubów."
         )
 
-
     elif execution["status"] == "REJECTED":
 
         answer += (
@@ -458,6 +462,26 @@ async def chat(message):
             "Polecenie nie przeszło walidacji. "
             "Robot nie otrzymał tej komendy."
         )
+
+    elif execution["status"] == "NO_CONNECTION":
+
+        answer += (
+            "\n\n[STEROWANIE ROBOTEM]\n"
+            "Polecenie zostało rozpoznane, ale nie ma "
+            "połączenia z robotem."
+        )
+
+    elif execution["status"] == "ANALYSIS_ERROR":
+
+        answer += (
+            "\n\n[INFORMACJA]\n"
+            "Nie udało się przeprowadzić dodatkowej analizy "
+            "polecenia. Rozmowa tekstowa działa normalnie."
+        )
+
+    # 3. Odczytanie całej odpowiedzi.
+    # TTS działa niezależnie od połączenia z hubami.
+    speak(answer)
 
     return {
         "response": answer,
@@ -485,12 +509,29 @@ def reset_chat():
 
 
 # ============================================================
+# USTAWIENIA TTS
+# ============================================================
+
+def set_tts_enabled(enabled):
+    """Włącza lub wyłącza syntezę mowy."""
+
+    global tts_enabled
+
+    tts_enabled = bool(enabled)
+
+    print(
+        "TTS: włączony"
+        if tts_enabled
+        else "TTS: wyłączony"
+    )
+
+
+# ============================================================
 # INICJALIZACJA
 # ============================================================
 
-
 async def initialize(connect_robot=True, simulation=False):
-    """Uruchamia Gemini i wybiera prawdziwy bridge lub symulator."""
+    """Uruchamia Gemini i wybiera bridge lub symulator."""
 
     global client
     global flash_chat
@@ -508,7 +549,11 @@ async def initialize(connect_robot=True, simulation=False):
     if not api_key:
         raise RuntimeError("Brak GEMINI_API_KEY.")
 
+    if client is not None:
+        raise RuntimeError("Bridge jest już zainicjalizowany.")
+
     client = genai.Client(api_key=api_key)
+
     chat_lock = asyncio.Lock()
     simulation_mode = simulation
 
@@ -520,28 +565,39 @@ async def initialize(connect_robot=True, simulation=False):
     )
 
     if simulation:
+
         robot = RobotSimulator()
+
         print("Gemini Bridge: SIMULATION READY")
 
     elif connect_robot:
+
         robot = RobotBridge()
+
         await robot.connect()
         await robot.wait_ready()
+
         print("Gemini Bridge: ROBOT READY")
 
     else:
+
         robot = None
+
         print("Gemini Bridge: CHAT ONLY")
 
+    print(
+        "TTS: włączony"
+        if tts_enabled
+        else "TTS: wyłączony"
+    )
 
 
 # ============================================================
 # ZAMYKANIE
 # ============================================================
 
-
 async def shutdown():
-    """Zamyka połączenia."""
+    """Zamyka połączenia i zwalnia zasoby."""
 
     global client
     global flash_chat
@@ -560,3 +616,5 @@ async def shutdown():
     chat_lock = None
     robot = None
     simulation_mode = False
+
+    print("Gemini Bridge: STOPPED")
