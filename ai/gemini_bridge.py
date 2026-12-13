@@ -362,11 +362,14 @@ async def chat(message, audio_data=None):
             print(f"[VOICE EMOTION] Analiza głosu nie powiodła się: {error}")
             voice_emotion = None
 
-    try:
-        execution = await process_instruction(message)
-    except Exception as error:
-        print(f"[AI] Błąd analizy polecenia: {error}")
-        execution = {"executed": False, "status": "ANALYSIS_ERROR", "error": str(error)}
+    if client is None:
+        execution = {"executed": False, "status": "GEMINI_FEATURES_DISABLED"}
+    else:
+        try:
+            execution = await process_instruction(message)
+        except Exception as error:
+            print(f"[AI] Błąd analizy polecenia: {error}")
+            execution = {"executed": False, "status": "ANALYSIS_ERROR", "error": str(error)}
 
     requested_emotion = parse_emotion_command(message)
     if requested_emotion:
@@ -457,11 +460,14 @@ async def initialize(connect_robot=True, simulation=False):
         try:
             from google import genai as google_genai
             from google.genai import types as google_types
-        except ImportError as error:
-            raise RuntimeError("Zainstaluj google-genai, aby używać funkcji Gemini.") from error
-        genai = google_genai
-        types = google_types
-        client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+            genai = google_genai
+            types = google_types
+            client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+        except ImportError:
+            genai = None
+            types = None
+            client = None
+            print("[GEMINI] Brak pakietu google-genai. Funkcje Gemini-only są wyłączone.")
         flash_chat = None
     else:
         client = None
