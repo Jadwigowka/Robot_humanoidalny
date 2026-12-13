@@ -1,0 +1,41 @@
+# Rozszerzenia AI robota
+
+## Dodane funkcje
+
+- Lokalna pamięć SQLite: `~/.robot_humanoidalny/robot_memory.sqlite3` (Windows: katalog profilu użytkownika).
+- Jawne zapisywanie informacji: `zapamiętaj: ...` w rozmowie lub `/remember ...` w konsoli.
+- Ostatnie wiadomości są przechowywane lokalnie i dołączane jako kontekst kolejnych odpowiedzi.
+- Śledzenie twarzy przez kamerę komputera (OpenCV Haar Cascade).
+- Położenie twarzy steruje przesunięciem oczu na matrycach LED głowy.
+- Emocja z tonu nagrania audio jest szacowana przez Gemini; do klasyfikatora trafia nagranie WAV, nie obraz.
+- Mimika głowy obsługuje: neutral, happy, sad, angry, surprised.
+
+## Polecenia
+
+| Polecenie | Działanie |
+|---|---|
+| `/camera` | Otwiera kamerę; Q w oknie kończy śledzenie |
+| `/voice` | Ciągła rozmowa z mikrofonem i analizą tonu głosu |
+| `/mic` | Jedna wypowiedź z mikrofonu |
+| `/emotion happy` | Ręczny test mimiki |
+| `/remember treść` | Zapisuje fakt w lokalnej pamięci |
+| `/memory` | Pokazuje zapisane fakty i ostatnie rozmowy |
+| `/reset` | Resetuje sesję Gemini, ale nie kasuje pamięci SQLite |
+
+## Nowe komendy protokołu
+
+- `0`: STOP (bez zmian).
+- `2`: emocja twarzy; target 2, arg1 0–4.
+- `3`: kierunek spojrzenia LED; target 2, arg1 od -100 do 100.
+
+Pozostałe huby ignorują komendy 2 i 3. Główny hub sprawdza cel i argumenty przed rozgłoszeniem.
+
+## Ograniczenia sprzętowe
+
+Aktualna dokumentacja repo opisuje silnik portu E głowy jako napęd uszu. Nie ma potwierdzonego silnika do obracania całej głowy. Kamera nie obraca więc mechanicznie głowy; przesuwa oczy na matrycach LED w kierunku wykrytej twarzy.
+
+## Ograniczenia rozpoznawania emocji
+
+Klasyfikacja głosu jest przybliżona. Jeśli pewność modelu jest niższa niż 0,65, twarz nie zmienia emocji na podstawie tej próbki. Model może się mylić; wynik nie jest diagnozą ani pewnym odczytem stanu rozmówcy.
+
+Do analizy emocji nagranie WAV jest wysyłane do Gemini. Rozpoznawanie tekstu nadal korzysta z Google Speech Recognition. Lokalna baza SQLite pozostaje na komputerze, ale jej fragmenty są przekazywane do Gemini jako kontekst rozmowy.

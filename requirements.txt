@@ -1,6 +1,6 @@
-
 google-genai
 bleak
 SpeechRecognition
 PyAudio
 pyttsx3
+opencv-python
