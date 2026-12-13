@@ -74,10 +74,13 @@ class ProviderManager:
         return result
 
     def _order(self):
-        return list(dict.fromkeys(
-            name for name in [self.active_provider, *self.config.get("fallback", [])]
-            if name in self.config["providers"]
-        ))
+        configured = self.config["providers"]
+        candidates = [
+            self.active_provider,
+            *self.config.get("fallback", []),
+            *configured.keys()
+        ]
+        return list(dict.fromkeys(name for name in candidates if name in configured))
 
     @staticmethod
     def _key(name, settings):
