@@ -36,6 +36,13 @@ def test_fallback():
     temp.cleanup()
 
 
+def test_fallback_disabled():
+    temp, manager = create_manager()
+    manager.config["fallback_enabled"] = False
+    assert manager._order() == ["first"]
+    temp.cleanup()
+
+
 def test_failure():
     temp, manager = create_manager()
     manager._request = lambda *args: (_ for _ in ()).throw(ProviderError("test"))
@@ -50,5 +57,6 @@ def test_failure():
 
 if __name__ == "__main__":
     test_fallback()
+    test_fallback_disabled()
     test_failure()
     print("OK: fallback i brak dostępnych providerów.")
