@@ -1,0 +1,54 @@
+"""Testy fallbacku bez dostępu do sieci."""
+import json
+import tempfile
+from pathlib import Path
+from ai.provider_manager import ProviderManager, ProviderError
+
+
+def create_manager():
+    temp = tempfile.TemporaryDirectory()
+    path = Path(temp.name) / "config.json"
+    path.write_text(json.dumps({
+        "active_provider": "first",
+        "fallback": ["second"],
+        "providers": {
+            "first": {"enabled": True, "model": "a", "api_key_env": ""},
+            "second": {"enabled": True, "model": "b", "api_key_env": ""}
+        }
+    }), encoding="utf-8")
+    return temp, ProviderManager(path)
+
+
+def test_fallback():
+    temp, manager = create_manager()
+    calls = []
+
+    def fake(name, system, messages, schema, temperature):
+        calls.append(name)
+        if name == "first":
+            raise ProviderError("test")
+        return "odpowiedź"
+
+    manager._request = fake
+    assert manager.generate_text("system", "pytanie") == "odpowiedź"
+    assert calls == ["first", "second"]
+    assert manager.last_provider == "second"
+    temp.cleanup()
+
+
+def test_failure():
+    temp, manager = create_manager()
+    manager._request = lambda *args: (_ for _ in ()).throw(ProviderError("test"))
+    try:
+        manager.generate_text("system", "pytanie")
+    except ProviderError as error:
+        assert "Żaden dostawca" in str(error)
+    else:
+        raise AssertionError("Oczekiwano ProviderError")
+    temp.cleanup()
+
+
+if __name__ == "__main__":
+    test_fallback()
+    test_failure()
+    print("OK: fallback i brak dostępnych providerów.")
