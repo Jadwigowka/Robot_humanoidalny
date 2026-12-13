@@ -4,3 +4,6 @@ __pycache__/
 
 # IDE
 .idea/
+# Local API credentials and provider configuration
+ai_config.json
+.env
