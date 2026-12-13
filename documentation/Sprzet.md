@@ -20,9 +20,8 @@ Powyższe liczby przepisano z opisu projektu. Nie oznaczają one, że wszystkie 
 | Głowa | 2 | `Huby/head.py` |
 | Prawe ramię | 3 | `Huby/right_arm.py` |
 | Lewe ramię | 4 | `Huby/left_arm.py` |
-| Miednica | 5 | Do przygotowania |
-| Prawa noga | 7 | Do przygotowania |
-| Lewa noga | 8 | Do przygotowania |
+| Prawa noga | 5 | Do przygotowania |
+| Lewa noga | 7 | Do przygotowania |
 
 ## Mapa portów silników
 

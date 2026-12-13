@@ -29,7 +29,10 @@ radio = BLERadio(
     broadcast_channel=MOJ_KANAL,
     observe_channels=[KANAL_GLOWNY]
 )
-
+shoulder_pitch = Motor(Port.A, Direction.CLOCKWISE)
+shoulder_roll = Motor(Port.B, Direction.CLOCKWISE)
+shoulder_yaw = Motor(Port.C, Direction.CLOCKWISE)
+elbow_pitch = Motor(Port.D, Direction.CLOCKWISE)
 # Zapamiętujemy ostatnią komendę widoczną przy uruchomieniu.
 # Dzięki temu hub nie wykona ponownie starej komendy po restarcie.
 ostatni_numer_komendy = -1
@@ -56,6 +59,10 @@ def zatrzymaj_silniki():
     """Miejsce na zatrzymanie silników przypisanych do tego huba."""
     # TODO: Po ustaleniu portów silników dodaj tutaj ich zatrzymanie.
     # Sam komunikat nie zatrzymuje fizycznie silników.
+    shoulder_pitch.hold()
+    shoulder_roll.hold()
+    shoulder_yaw.hold()
+    elbow_pitch.hold()
     print("STOP odebrany – zatrzymanie silników nie jest jeszcze skonfigurowane.")
 
 

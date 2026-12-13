@@ -41,7 +41,6 @@ Jest przykładowym szablonem programu modułowego. Po zmianie kanału i dostosow
 
 ## Czego jeszcze brakuje
 
-- przypisania silników do portów;
 - właściwych funkcji sterowania silnikami;
 - zaprogramowanych gestów;
 - potwierdzeń odbioru i wykonania komend;

@@ -30,6 +30,7 @@ radio = BLERadio(
     broadcast_channel=MOJ_KANAL,
     observe_channels=[KANAL_GLOWNY]
 )
+uszy = Motor(Port.E, Direction.CLOCKWISE)
 matryca_lewa_dół = ColorLightMatrix(Port.A)
 matryca_lewa_góra = ColorLightMatrix(Port.B)
 matryca_prawa_góra = ColorLightMatrix(Port.C)
@@ -88,7 +89,7 @@ def wyswietl_emocje(emocja):
 
 def zatrzymaj_silniki():
     """Miejsce na zatrzymanie silników przypisanych do tego huba."""
-    # TODO: Po ustaleniu portów silników dodaj tutaj ich zatrzymanie.
+    uszy.hold()
     # Sam komunikat nie zatrzymuje fizycznie silników.
     print("STOP odebrany – zatrzymanie silników nie jest jeszcze skonfigurowane.")
 

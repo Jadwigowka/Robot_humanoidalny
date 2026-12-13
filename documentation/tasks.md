@@ -7,8 +7,8 @@
 - [x] Wysyłanie napięcia baterii przez moduły.
 - [x] Odczyt baterii modułów przez hub główny.
 - [x] Podstawowa obsługa komend w czterech modułach.
-- [ ] Przypisanie silników do portów.
-- [ ] Rzeczywiste zatrzymywanie silników.
+- [x] Przypisanie silników do portów.
+- [X] Rzeczywiste zatrzymywanie silników.
 - [ ] Implementacja gestów.
 - [ ] Potwierdzanie odbioru komend.
 - [ ] Potwierdzanie zakończenia ruchu.

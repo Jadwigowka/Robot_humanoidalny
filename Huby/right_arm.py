@@ -23,7 +23,10 @@ CZAS_OCZEKIWANIA_NA_RADIO_MS = 1500
 
 
 # -------------------- INICJALIZACJA --------------------
-
+shoulder_pitch = Motor(Port.A, Direction.CLOCKWISE)
+shoulder_roll = Motor(Port.B, Direction.CLOCKWISE)
+shoulder_yaw = Motor(Port.C, Direction.CLOCKWISE)
+elbow_pitch = Motor(Port.D, Direction.CLOCKWISE)
 hub = PrimeHub()
 radio = BLERadio(
     broadcast_channel=MOJ_KANAL,
@@ -54,8 +57,10 @@ def pokaz_stan_baterii(napiecie):
 
 def zatrzymaj_silniki():
     """Miejsce na zatrzymanie silników przypisanych do tego huba."""
-    # TODO: Po ustaleniu portów silników dodaj tutaj ich zatrzymanie.
-    # Sam komunikat nie zatrzymuje fizycznie silników.
+    shoulder_pitch.hold()
+    shoulder_roll.hold()
+    shoulder_yaw.hold()
+    elbow_pitch.hold()
     print("STOP odebrany – zatrzymanie silników nie jest jeszcze skonfigurowane.")
 
 

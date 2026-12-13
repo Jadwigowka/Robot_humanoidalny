@@ -31,10 +31,9 @@ radio = BLERadio(
     broadcast_channel=MOJ_KANAL,
     observe_channels=[KANAL_GLOWNY]
 )
+Noga_lewa = Motor(Port.B, Direction.CLOCKWISE)
+Noga_prawa = Motor(Port.C, Direction.CLOCKWISE)
 Obracanie_tułowia = Motor(Port.A, Direction.CLOCKWISE)
-Podnoszenie_tułowia_1 = Motor(Port.B, Direction.CLOCKWISE)
-Podnoszenie_tułowia_2 = Motor(Port.C, Direction.CLOCKWISE)
-Podnoszenie_tułowia = DriveBase(Podnoszenie_tułowia_1, Podnoszenie_tułowia_2, 56, 114)
 # Zapamiętujemy ostatnią komendę widoczną przy uruchomieniu.
 # Dzięki temu hub nie wykona ponownie starej komendy po restarcie.
 ostatni_numer_komendy = -1
@@ -59,8 +58,9 @@ def pokaz_stan_baterii(napiecie):
 
 def zatrzymaj_silniki():
     """Zatrzymuje silniki tego huba: obrót tułowia i podnoszenie tułowia."""
+    Noga_lewa.hold()
+    Noga_prawa.hold()
     Obracanie_tułowia.stop()
-    Podnoszenie_tułowia.hold()
     print("STOP odebrany – silniki zatrzymane.")
 
 def wykonaj_gest(numer_gestu):
@@ -68,17 +68,10 @@ def wykonaj_gest(numer_gestu):
     # TODO: Dodaj ruchy właściwe dla tego modułu.
     print("Odebrano gest:", numer_gestu)
 
-def obrot_tulowia(numer_gestu):
+def obrot_tulowia(predkosc, stopnie):
     """Uruchamia gest o podanym numerze."""
-    # TODO: Dodaj ruchy właściwe dla tego modułu.
+    Obracanie_tułowia.run_angle(predkosc, stopnie)
     print("Odebrano gest:", numer_gestu)
-
-def podniesienie_tulowia(numer_gestu):
-    """Uruchamia gest o podanym numerze."""
-    # TODO: Dodaj ruchy właściwe dla tego modułu.
-    print("Odebrano gest:", numer_gestu)
-
-
 
 def obsluz_komende(wiadomosc):
     """Sprawdza i wykonuje nową komendę skierowaną do tego huba."""

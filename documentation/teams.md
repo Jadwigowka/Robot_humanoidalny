@@ -2,10 +2,10 @@
 
 W tym pliku należy wpisać osoby pracujące nad robotem oraz ich zakres odpowiedzialności.
 
-| Osoba | Odpowiedzialność | Kontakt / uwagi |
-|---|---|---|
-| Do uzupełnienia | Programowanie | — |
-| Do uzupełnienia | Konstrukcja mechaniczna | — |
-| Do uzupełnienia | Elektronika i testy | — |
+| Osoba | Odpowiedzialność |
+|---|---|
+| Szymon | Głowa |
+| Do uzupełnienia | Ręka |
+| Do uzupełnienia | Tułowie |
+| Antoni | Programowanie |
 
-Podział ról może się zmieniać wraz z rozwojem projektu. Aktualne przydziały należy uzgadniać w zespole.
