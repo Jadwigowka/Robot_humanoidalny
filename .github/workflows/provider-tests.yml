@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/multi-ai-providers
+      - fix/audit-bugs
   pull_request:
     branches:
       - master
