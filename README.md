@@ -1,5 +1,5 @@
 # Robot humanoidalny LEGO SPIKE Prime
-
+[![Vibe score](https://isvibecoded.com/api/badge?repo=Jadwigowka/Robot_humanoidalny)](https://isvibecoded.com/Jadwigowka/Robot_humanoidalny)
 Projekt robota humanoidalnego zbudowanego z elementów LEGO SPIKE Prime. Oprogramowanie jest podzielone na program główny oraz osobne programy uruchamiane na hubach obsługujących poszczególne części robota.
 
 ## Założenia sprzętowe
