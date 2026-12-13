@@ -1,0 +1,22 @@
+name: Provider manager tests
+
+on:
+  push:
+    branches:
+      - feature/multi-ai-providers
+  pull_request:
+    branches:
+      - master
+
+jobs:
+  provider-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Python files
+        run: python -m compileall -q ai chat_test.py
+      - name: Test provider fallback
+        run: python test_provider_manager.py

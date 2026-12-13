@@ -98,7 +98,10 @@ async def main():
     print("/remember treść      - zapisz fakt w pamięci lokalnej")
     print("/memory              - pokaż pamięć")
     print("/tts on | /tts off   - sterowanie głosem TTS")
-    print("/reset               - nowa sesja Gemini, bez kasowania pamięci")
+    print("/provider <nazwa>   - wybierz dostawcę AI (gemini/groq/deepseek/openrouter)")
+    print("/providers           - pokaż dostępność dostawców i aktywny model")
+    print("/fallback on|off     - włącz lub wyłącz automatyczne przełączanie")
+    print("/reset               - wyczyść historię rozmowy, zachowaj zapisane fakty")
     print("exit                 - zakończ program\n")
 
     try:
@@ -131,9 +134,37 @@ async def main():
                 except Exception as error:
                     print(f"[FACE] {error}")
                 continue
+            if lowered == "/providers":
+                manager = gemini_bridge.provider_manager
+                print("\nDOSTAWCY AI:")
+                for item in manager.available_providers():
+                    marker = " [AKTYWNY]" if item["active"] else ""
+                    state = "dostępny" if item["available"] else "brak klucza / wyłączony"
+                    print(f"- {item['name']}: {state}, model={item['model']}{marker}")
+                print(f"\nOstatnio użyty: {manager.last_provider or 'jeszcze nie użyto'}")
+                print(f"Fallback: {'włączony' if manager.config.get('fallback_enabled', True) else 'wyłączony'}\n")
+                continue
+            if lowered.startswith("/provider "):
+                name = message.split(maxsplit=1)[1].strip()
+                try:
+                    gemini_bridge.provider_manager.set_active_provider(name)
+                    gemini_bridge.provider_manager.save_config()
+                    print(f"Aktywny provider ustawiony na: {name}\n")
+                except Exception as error:
+                    print(f"[PROVIDER] {error}\n")
+                continue
+            if lowered.startswith("/fallback "):
+                value = lowered.split(maxsplit=1)[1].strip()
+                if value not in ("on", "off"):
+                    print("Użycie: /fallback on albo /fallback off\n")
+                    continue
+                enabled = value == "on"
+                gemini_bridge.provider_manager.set_fallback_enabled(enabled)
+                print("Fallback: " + ("włączony" if enabled else "wyłączony") + "\n")
+                continue
             if lowered == "/reset":
                 gemini_bridge.reset_chat()
-                print("Sesja Gemini zresetowana. Pamięć lokalna została zachowana.\n")
+                print("Historia rozmowy wyczyszczona. Zapisane fakty i konfiguracja providerów pozostały.\n")
                 continue
             if lowered == "/tts on":
                 gemini_bridge.set_tts_enabled(True)
