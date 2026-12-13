@@ -5,6 +5,28 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+def load_env_file(env_path=None):
+    """Wczytuje .env z katalogu projektu bez nadpisywania zmiennych systemowych."""
+    path = Path(env_path) if env_path else Path(__file__).resolve().parents[1] / ".env"
+    if not path.is_file():
+        return
+
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if not key or key in os.environ:
+            continue
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+            value = value[1:-1]
+        elif " #" in value:
+            value = value.split(" #", 1)[0].rstrip()
+        os.environ[key] = value
+
+
 DEFAULT_CONFIG = {
     "active_provider": "gemini",
     "fallback": ["gemini", "groq", "deepseek", "openrouter"],
@@ -24,6 +46,7 @@ class ProviderError(RuntimeError):
 
 class ProviderManager:
     def __init__(self, config_path=None):
+        load_env_file()
         self.config_path = Path(config_path or Path(__file__).resolve().parents[1] / "ai_config.json")
         self.config = self._load_config()
         self.active_provider = self.config.get("active_provider", "gemini")
