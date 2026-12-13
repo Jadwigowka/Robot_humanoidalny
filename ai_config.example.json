@@ -1,6 +1,6 @@
 {
     "active_provider": "gemini",
-    "fallback": ["groq", "deepseek", "openrouter"],
+    "fallback": ["gemini", "groq", "deepseek", "openrouter"],
     "fallback_enabled": true,
     "request_timeout": 45,
     "providers": {
