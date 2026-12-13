@@ -78,7 +78,7 @@ def wykonaj_gest(numer_gestu):
 def obrot_tulowia(predkosc, stopnie):
     """Obraca tułów o podaną liczbę stopni z podaną prędkością (port A)."""
     Obracanie_tułowia.run_angle(predkosc, stopnie)
-    print("Odebrano gest:", numer_gestu)
+    print("Obrócono tułów:", stopnie, "stopni.")
 
 def obsluz_komende(wiadomosc):
     """Sprawdza i wykonuje nową komendę skierowaną do tego huba."""

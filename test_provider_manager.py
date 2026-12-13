@@ -54,9 +54,46 @@ def test_failure():
         raise AssertionError("Oczekiwano ProviderError")
     temp.cleanup()
 
+def test_json_fallback_on_invalid_response():
+    temp, manager = create_manager()
+    calls = []
+
+    def fake(name, system, messages, schema, temperature):
+        calls.append(name)
+        if name == "first":
+            return "to nie jest JSON"
+        return '{"ok": true}'
+
+    manager._request = fake
+    result = manager.generate_json("system", "pytanie", {"type": "OBJECT"})
+    assert result == {"ok": True}
+    assert calls == ["first", "second"]
+    assert manager.last_provider == "second"
+    assert manager.last_error is None
+    manager.close()
+    temp.cleanup()
+
+
+def test_json_fallback_disabled():
+    temp, manager = create_manager()
+    manager.config["fallback_enabled"] = False
+    manager._request = lambda *args: "błędny JSON"
+
+    try:
+        manager.generate_json("system", "pytanie", {"type": "OBJECT"})
+    except ProviderError as error:
+        assert "Żaden dostawca AI" in str(error)
+    else:
+        raise AssertionError("Oczekiwano ProviderError")
+
+    manager.close()
+    temp.cleanup()
+
 
 if __name__ == "__main__":
     test_fallback()
     test_fallback_disabled()
     test_failure()
-    print("OK: fallback i brak dostępnych providerów.")
+    test_json_fallback_on_invalid_response()
+    test_json_fallback_disabled()
+    print("OK: fallback tekstowy, JSON, wyłączenie fallbacku i błędy.")

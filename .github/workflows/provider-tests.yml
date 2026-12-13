@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/multi-ai-providers
+      - fix/audit-bugs
   pull_request:
     branches:
       - master
@@ -16,7 +17,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Compile Python files
-        run: python -m compileall -q ai chat_test.py
-      - name: Test provider fallback
+      - name: Compile all Python files
+        run: python -m compileall -q .
+      - name: Test provider fallback and JSON fallback
         run: python test_provider_manager.py
+      - name: Test emotion mapping and simulator
+        run: python test_emotions.py
