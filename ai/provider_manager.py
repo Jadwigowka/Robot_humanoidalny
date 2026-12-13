@@ -206,7 +206,7 @@ class ProviderManager:
                 errors.append(f"{name}: {error}")
 
         raise ProviderError(
-            "Żaden dostawca AI nie zwrócił poprawnego JSON.\\n" + "\\n".join(errors)
+            "Żaden dostawca AI nie zwrócił poprawnego JSON.\n" + "\n".join(errors)
         )
 
     def close(self):
