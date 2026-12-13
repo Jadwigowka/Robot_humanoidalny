@@ -7,7 +7,7 @@ from pathlib import Path
 
 DEFAULT_CONFIG = {
     "active_provider": "gemini",
-    "fallback": ["groq", "deepseek", "openrouter"],
+    "fallback": ["gemini", "groq", "deepseek", "openrouter"],
     "request_timeout": 45,
     "providers": {
         "gemini": {"enabled": True, "model": "gemini-3.8-flash", "api_key_env": "GEMINI_API_KEY"},
