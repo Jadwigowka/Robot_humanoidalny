@@ -45,4 +45,9 @@ Do analizy emocji nagranie WAV jest wysyłane do Gemini. Rozpoznawanie tekstu na
 
 Synteza mowy obsługuje trzy silniki: `edge-tts` (głosy neuralne online), `gTTS` (online) oraz `pyttsx3` (lokalny, zależny od głosów systemowych). Tryb `auto` próbuje kolejno Edge TTS, gTTS i pyttsx3. Język odpowiedzi jest wykrywany automatycznie; można go wymusić przez `/tts-language en`.
 
-Komendy: `/tts-provider auto|edge-tts|gtts|pyttsx3`, `/tts-language auto|pl|en|de|fr|es|it|pt|ru|uk|ja|zh-cn`, `/tts-status`. Rozpoznawanie mowy przyjmuje parametr `SpeechToText(language="en-US")`; domyślnie pozostaje `pl-PL`. Automatyczne rozpoznawanie języka wejściowego nie jest włączone.
+Komendy: `/tts-provider auto|edge-tts|gtts|espeak-ng|pyttsx3`, `/tts-language auto|pl|en|de|fr|es|it|pt|ru|uk|ja|zh-cn|eo`, `/tts-status`. Rozpoznawanie mowy przyjmuje parametr `SpeechToText(language="en-US")`; domyślnie pozostaje `pl-PL`. Automatyczne rozpoznawanie języka wejściowego nie jest włączone.
+
+
+### Esperanto
+
+Esperanto (`eo`) jest syntezowane przez systemowy eSpeak NG. W Ubuntu/Debian zainstaluj go poleceniem `sudo apt install espeak-ng`, a następnie wybierz `/tts-language eo`. Edge TTS nie ma skonfigurowanego głosu Esperanto. Aktualne wydania gTTS nie udostępniają tego języka, więc po sprawdzeniu dostępności języka silnik przechodzi dalej do eSpeak NG. Głos eSpeak NG jest bardziej syntetyczny niż neuralne głosy Edge TTS.
