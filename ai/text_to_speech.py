@@ -110,7 +110,7 @@ class TTS:
         if not exe: raise TTSError("Brak espeak-ng (Ubuntu: sudo apt install espeak-ng).")
         voice = ESPEAK_APPROX.get(language,language)
         listing = subprocess.run([exe,"--voices"],capture_output=True,text=True,check=True).stdout
-        if not any(line.split() and line.split()[-1].startswith(voice) for line in listing.splitlines()[1:]):
+        if not any(line.split() and line.split()[1].startswith(voice) for line in listing.splitlines()[1:]):
             raise TTSError(f"Brak głosu eSpeak NG dla {language}.")
         with tempfile.NamedTemporaryFile(suffix=".wav",delete=False) as audio: path=audio.name
         try:
