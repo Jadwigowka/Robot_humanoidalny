@@ -18,11 +18,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Install test runner
+        run: python -m pip install pytest
       - name: Compile all Python files
         run: python -m compileall -q .
       - name: Test provider fallback and JSON fallback
-        run: python test_provider_manager.py
+        run: python -m pytest -q tests/test_provider_manager.py
       - name: Test emotion mapping and simulator
-        run: python test_emotions.py
+        run: python -m pytest -q tests/test_emotions.py
       - name: Test multilingual TTS fallback
-        run: python test_tts.py
+        run: python -m pytest -q tests/test_tts.py
