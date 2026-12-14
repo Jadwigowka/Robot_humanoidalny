@@ -23,6 +23,11 @@ def test_language_aliases():
     assert TTS._language("nu, dobro", "interslavic") == "isv"
     assert TTS._language("Qapla!", "klingon") == "piqd"
     assert TTS._language("Oya, beratna", "Lang Belta") == "qdb"
+    assert TTS._language("Dobrý den", "čeština") == "čeština"
+    assert TTS._language("Zdravo", "hr") == "hr"
+    assert TTS._language("Saluton", "xextan") == "xextan"
+    assert TTS._language("Hallo", "afrikaans") == "afrikaans"
+    assert TTS._language("Bonjour", "zh-cn") == "cmn"
 
 
 def test_fallback_to_second_engine():
