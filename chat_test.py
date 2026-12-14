@@ -12,9 +12,9 @@ async def process_message(message, audio_data=None):
         return
     try:
         result = await gemini_bridge.chat(message, audio_data=audio_data)
-        print("\\nRobot:", result["response"], "\\n")
+        print("\nRobot:", result["response"], "\n")
     except Exception as error:
-        print(f"\\nBłąd rozmowy: {error}\\n")
+        print(f"\nBłąd rozmowy: {error}\n")
 
 async def microphone_once():
     try:
@@ -26,7 +26,7 @@ async def microphone_once():
         print(f"[MIC] {error}")
 
 async def voice_mode():
-    print("\\nTryb głosowy aktywny. Powiedz 'koniec trybu głosowego', aby wrócić.\\n")
+    print("\nTryb głosowy aktywny. Powiedz 'koniec trybu głosowego', aby wrócić.\n")
     try:
         microphone = SpeechToText(language=speech_language, provider=speech_provider)
     except Exception as error:
@@ -42,7 +42,7 @@ async def voice_mode():
                 break
             await process_message(message, audio_data)
         except Exception as error:
-            print(f"[MIC] {error}\\nSpróbuję ponownie.")
+            print(f"[MIC] {error}\nSpróbuję ponownie.")
 
 async def camera_mode():
     loop = asyncio.get_running_loop()
@@ -62,12 +62,12 @@ async def camera_mode():
 
 def show_memory():
     data = gemini_bridge.get_memory_summary()
-    print("\\nZAPISANE FAKTY:")
+    print("\nZAPISANE FAKTY:")
     for category, content in data["facts"]:
         print(f"- [{category}] {content}")
     if not data["facts"]:
         print("- Brak zapisanych faktów.")
-    print("\\nOSTATNIE WIADOMOŚCI:")
+    print("\nOSTATNIE WIADOMOŚCI:")
     for role, content in data["recent_messages"]:
         print(f"{'Ty' if role == 'user' else 'Robot'}: {content}")
     if not data["recent_messages"]:
@@ -76,7 +76,7 @@ def show_memory():
 
 async def main():
     await gemini_bridge.initialize(connect_robot=True, simulation=False)
-    print("\\nRobot AI uruchomiony.")
+    print("\nRobot AI uruchomiony.")
     print("/mic                 - jedna wypowiedź z mikrofonu")
     print("/voice               - ciągła rozmowa głosowa")
     print("/camera              - śledzenie twarzy i spojrzenie LED")
@@ -93,7 +93,7 @@ async def main():
     print("/providers           - pokaż dostępność dostawców")
     print("/fallback on|off     - włącz lub wyłącz automatyczne przełączanie")
     print("/reset               - wyczyść historię rozmowy")
-    print("exit                 - zakończ program\\n")
+    print("exit                 - zakończ program\n")
     try:
         while True:
             message = input("Ty: ").strip()
@@ -124,35 +124,35 @@ async def main():
                 continue
             if lowered == "/providers":
                 manager = gemini_bridge.provider_manager
-                print("\\nDOSTAWCY AI:")
+                print("\nDOSTAWCY AI:")
                 for item in manager.available_providers():
                     marker = " [AKTYWNY]" if item["active"] else ""
                     state = "dostępny" if item["available"] else "brak klucza / wyłączony"
                     print(f"- {item['name']}: {state}, model={item['model']}{marker}")
-                print(f"\\nOstatnio użyty: {manager.last_provider or 'jeszcze nie użyto'}")
-                print(f"Fallback: {'włączony' if manager.config.get('fallback_enabled', True) else 'wyłączony'}\\n")
+                print(f"\nOstatnio użyty: {manager.last_provider or 'jeszcze nie użyto'}")
+                print(f"Fallback: {'włączony' if manager.config.get('fallback_enabled', True) else 'wyłączony'}\n")
                 continue
             if lowered.startswith("/provider "):
                 try:
                     name = message.split(maxsplit=1)[1].strip()
                     gemini_bridge.provider_manager.set_active_provider(name)
                     gemini_bridge.provider_manager.save_config()
-                    print(f"Aktywny provider ustawiony na: {name}\\n")
+                    print(f"Aktywny provider ustawiony na: {name}\n")
                 except Exception as error:
-                    print(f"[PROVIDER] {error}\\n")
+                    print(f"[PROVIDER] {error}\n")
                 continue
             if lowered.startswith("/fallback "):
                 value = lowered.split(maxsplit=1)[1].strip()
                 if value not in ("on", "off"):
-                    print("Użycie: /fallback on albo /fallback off\\n")
+                    print("Użycie: /fallback on albo /fallback off\n")
                     continue
                 enabled = value == "on"
                 gemini_bridge.provider_manager.set_fallback_enabled(enabled)
-                print("Fallback: " + ("włączony" if enabled else "wyłączony") + "\\n")
+                print("Fallback: " + ("włączony" if enabled else "wyłączony") + "\n")
                 continue
             if lowered == "/reset":
                 gemini_bridge.reset_chat()
-                print("Historia rozmowy wyczyszczona. Zapisane fakty i konfiguracja providerów pozostały.\\n")
+                print("Historia rozmowy wyczyszczona. Zapisane fakty i konfiguracja providerów pozostały.\n")
                 continue
             if lowered == "/tts on":
                 gemini_bridge.set_tts_enabled(True)
@@ -163,35 +163,35 @@ async def main():
             if lowered.startswith("/tts-provider "):
                 try:
                     config = gemini_bridge.set_tts_provider(message.split(maxsplit=1)[1].strip())
-                    print(f"Silnik TTS: {config['provider']}\\n")
+                    print(f"Silnik TTS: {config['provider']}\n")
                 except Exception as error:
-                    print(f"[TTS] {error}\\n")
+                    print(f"[TTS] {error}\n")
                 continue
             if lowered.startswith("/tts-language "):
                 try:
                     config = gemini_bridge.set_tts_language(message.split(maxsplit=1)[1].strip())
-                    print(f"Język TTS: {config['language']}\\n")
+                    print(f"Język TTS: {config['language']}\n")
                 except Exception as error:
-                    print(f"[TTS] {error}\\n")
+                    print(f"[TTS] {error}\n")
                 continue
             if lowered == "/tts-status":
-                print("\\nTTS:", gemini_bridge.get_tts_status(), "\\n")
+                print("\nTTS:", gemini_bridge.get_tts_status(), "\n")
                 continue
             if lowered.startswith("/mic-language "):
                 speech_language = message.split(maxsplit=1)[1].strip()
-                print(f"Język rozpoznawania mowy: {speech_language}\\n")
+                print(f"Język rozpoznawania mowy: {speech_language}\n")
                 continue
             if lowered.startswith("/mic-provider "):
                 value = message.split(maxsplit=1)[1].strip().lower()
                 if value not in ("auto", "whisper", "vosk", "google", "offline"):
-                    print("Użycie: /mic-provider auto|whisper|vosk|google\\n")
+                    print("Użycie: /mic-provider auto|whisper|vosk|google\n")
                 else:
                     speech_provider = value
-                    print(f"STT: {speech_provider}\\n")
+                    print(f"STT: {speech_provider}\n")
                 continue
             await process_message(message)
     except KeyboardInterrupt:
-        print("\\nPrzerwano program.")
+        print("\nPrzerwano program.")
     finally:
         await gemini_bridge.shutdown()
 
