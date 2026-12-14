@@ -1,0 +1,5 @@
+# Opcjonalne zależności dla lokalnego rozpoznawania i syntezy mowy.
+# Instaluj tylko wtedy, gdy chcesz używać tych silników.
+faster-whisper
+vosk
+piper-tts
