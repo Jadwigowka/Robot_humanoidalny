@@ -98,6 +98,10 @@ async def main():
     print("/remember treść      - zapisz fakt w pamięci lokalnej")
     print("/memory              - pokaż pamięć")
     print("/tts on | /tts off   - sterowanie głosem TTS")
+    print("/tts-provider auto|edge-tts|gtts|pyttsx3 - wybór silnika")
+    print("/tts-language auto|pl|en|de|fr|es|it|pt|ru|uk|ja|zh-cn - język głosu")
+    print("/tts-status          - diagnostyka TTS")
+    print("/mic-language pl-PL|en-US - język rozpoznawania mikrofonu")
     print("/provider <nazwa>   - wybierz dostawcę AI (gemini/groq/deepseek/openrouter)")
     print("/providers           - pokaż dostępność dostawców i aktywny model")
     print("/fallback on|off     - włącz lub wyłącz automatyczne przełączanie")
@@ -171,6 +175,29 @@ async def main():
                 continue
             if lowered == "/tts off":
                 gemini_bridge.set_tts_enabled(False)
+                continue
+            if lowered.startswith("/tts-provider "):
+                provider = message.split(maxsplit=1)[1].strip()
+                try:
+                    config = gemini_bridge.set_tts_provider(provider)
+                    print(f"Silnik TTS: {config['provider']}\\n")
+                except Exception as error:
+                    print(f"[TTS] {error}\\n")
+                continue
+            if lowered.startswith("/tts-language "):
+                language = message.split(maxsplit=1)[1].strip()
+                try:
+                    config = gemini_bridge.set_tts_language(language)
+                    print(f"Język TTS: {config['language']}\\n")
+                except Exception as error:
+                    print(f"[TTS] {error}\\n")
+                continue
+            if lowered == "/tts-status":
+                print("\\nTTS:", gemini_bridge.get_tts_status(), "\\n")
+                continue
+            if lowered.startswith("/mic-language "):
+                language = message.split(maxsplit=1)[1].strip()
+                print(f"Język rozpoznawania mowy: {language}. Ustaw tę wartość przy tworzeniu SpeechToText(language=...).\\n")
                 continue
 
             await process_message(message)
