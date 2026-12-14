@@ -23,16 +23,16 @@ def test_language_aliases():
     assert TTS._language("nu, dobro", "interslavic") == "isv"
     assert TTS._language("Qapla!", "klingon") == "piqd"
     assert TTS._language("Oya, beratna", "Lang Belta") == "qdb"
-    assert TTS._language("Dobrý den", "čeština") == "čeština"
+    assert TTS._language("Dobrý den", "čeština") == "cs"
     assert TTS._language("Zdravo", "hr") == "hr"
-    assert TTS._language("Saluton", "xextan") == "xextan"
-    assert TTS._language("Hallo", "afrikaans") == "afrikaans"
+    assert TTS._language("Saluton", "xextan") == "xex"
+    assert TTS._language("Hallo", "afrikaans") == "af"
     assert TTS._language("Bonjour", "zh-cn") == "zh"
 
 
 def test_fallback_to_second_engine():
     reset_config()
-    with patch.object(TTS, "_speak_edge", side_effect=RuntimeError("offline")), patch.object(TTS, "_speak_gtts", return_value=None):
+    with patch.object(TTS, "_speak_piper", side_effect=RuntimeError("offline")), patch.object(TTS, "_speak_espeak", side_effect=RuntimeError("offline")), patch.object(TTS, "_speak_pyttsx3", side_effect=RuntimeError("offline")), patch.object(TTS, "_speak_edge", side_effect=RuntimeError("offline")), patch.object(TTS, "_speak_gtts", return_value=None):
         result = TTS.say("Hello, this is a test.", language="en")
     assert result == {"spoken": True, "provider": "gtts", "language": "en"}
 
