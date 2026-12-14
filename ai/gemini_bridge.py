@@ -240,6 +240,32 @@ async def process_instruction(instruction):
     }
 
 
+def analyze_image(image_data, prompt="Opisz, co widzisz na obrazie."):
+    """Analizuje pojedynczy obraz z kamery przez Gemini Vision."""
+    check_initialized()
+    if not isinstance(image_data, (bytes, bytearray)) or not image_data:
+        raise ValueError("Obraz jest pusty lub ma nieprawidłowy format.")
+
+    image_part = types.Part.from_bytes(data=bytes(image_data), mime_type="image/jpeg")
+    config = types.GenerateContentConfig(
+        system_instruction=(
+            "Jesteś modułem wzrokowym robota humanoidalnego. Opisuj tylko " 
+            "elementy rzeczywiście widoczne na obrazie. Nie zgaduj tożsamości, " 
+            "nie dopowiadaj szczegółów i zaznaczaj niepewność. Odpowiadaj po polsku, " 
+            "chyba że użytkownik wyraźnie poprosi o inny język."
+        ),
+        temperature=0.2,
+    )
+    response = client.models.generate_content(
+        model=FLASH_MODEL,
+        contents=[image_part, str(prompt)],
+        config=config,
+    )
+    if not response.text:
+        raise RuntimeError("Gemini Vision zwróciło pustą odpowiedź.")
+    return response.text.strip()
+
+
 def analyze_voice_emotion(audio_data):
     """Szacuje emocję z akustycznych cech nagrania, bez analizy obrazu."""
     check_initialized()
