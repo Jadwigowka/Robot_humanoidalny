@@ -6,7 +6,7 @@ from ai import gemini_bridge
 from ai.speech_to_text import SpeechToText
 from ai.face_tracking import FaceTracker
 
-speech_language = 'pl-PL'
+speech_language = 'pl-PL'\nspeech_provider = 'auto'
 
 
 async def process_message(message, audio_data=None):
@@ -21,7 +21,7 @@ async def process_message(message, audio_data=None):
 
 async def microphone_once():
     try:
-        microphone = SpeechToText(language=speech_language)
+        microphone = SpeechToText(language=speech_language, provider=speech_provider)
         message, audio_data = await asyncio.to_thread(microphone.listen_with_audio)
         if message:
             await process_message(message, audio_data)
@@ -104,7 +104,7 @@ async def main():
     print("/tts-provider auto|edge-tts|gtts|espeak-ng|pyttsx3 - wybór silnika")
     print("/tts-language auto|pl|en|de|fr|es|it|pt|ru|uk|ja|zh-cn|eo - język głosu")
     print("/tts-status          - diagnostyka TTS")
-    print("/mic-language pl-PL|en-US - język rozpoznawania mikrofonu")
+    print("/mic-language pl-PL|en-US|auto - język rozpoznawania mikrofonu")\n    print("/mic-provider auto|whisper|vosk|google - wybór STT (auto preferuje offline)")
     print("/provider <nazwa>   - wybierz dostawcę AI (gemini/groq/deepseek/openrouter)")
     print("/providers           - pokaż dostępność dostawców i aktywny model")
     print("/fallback on|off     - włącz lub wyłącz automatyczne przełączanie")
