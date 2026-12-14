@@ -59,10 +59,53 @@ def test_empty_text_does_not_speak():
     assert TTS.say("   ")["spoken"] is False
 
 
+def test_pyttsx3_does_not_use_wrong_language_voice():
+    from types import SimpleNamespace
+    import sys
+
+    class FakeEngine:
+        def __init__(self, voices):
+            self.voices = voices
+            self.selected_voice = None
+
+        def getProperty(self, name):
+            return self.voices
+
+        def setProperty(self, name, value):
+            if name == "voice":
+                self.selected_voice = value
+
+        def say(self, text):
+            pass
+
+        def runAndWait(self):
+            pass
+
+    english_voice = SimpleNamespace(id="english", name="English", languages=[b"\\\x05en-us"])
+    engine = FakeEngine([english_voice])
+    fake_module = SimpleNamespace(init=lambda: engine)
+    TTS._engine = None
+    with patch.dict(sys.modules, {"pyttsx3": fake_module}):
+        TTS._speak_pyttsx3("Hello", "en", 150, 1.0)
+    assert engine.selected_voice == "english"
+
+    engine_without_polish = FakeEngine([english_voice])
+    TTS._engine = engine_without_polish
+    with patch.dict(sys.modules, {"pyttsx3": fake_module}):
+        try:
+            TTS._speak_pyttsx3("Dzień dobry", "pl", 150, 1.0)
+        except Exception as error:
+            assert "Brak lokalnego głosu pyttsx3" in str(error)
+        else:
+            raise AssertionError("pyttsx3 nie może użyć głosu w niewłaściwym języku")
+    TTS._engine = None
+
+
 if __name__ == "__main__":
     test_language_aliases()
     test_fallback_to_second_engine()
     test_manual_provider_is_tried_first()
     test_esperanto_uses_espeak_ng_fallback()
     test_empty_text_does_not_speak()
+    test_pyttsx3_does_not_use_wrong_language_voice()
     print("OK: języki, wybór silnika i fallback TTS.")
