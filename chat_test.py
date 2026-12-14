@@ -90,7 +90,7 @@ async def main():
     print("/tts-languages       - lista języków dostępnych lokalnie")
     print("/tts-status          - diagnostyka TTS")
     print("/mic-language pl-PL|en-US|auto - język rozpoznawania mikrofonu")
-    print("/mic-provider auto|whisper|vosk|google - wybór STT")
+    print("/mic-provider auto|offline|whisper|vosk|google - wybór STT")
     print("/provider <nazwa>    - wybierz dostawcę AI")
     print("/providers           - pokaż dostępność dostawców")
     print("/fallback on|off     - włącz lub wyłącz automatyczne przełączanie")
