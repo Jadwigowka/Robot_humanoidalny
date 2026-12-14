@@ -34,7 +34,7 @@ def test_fallback_to_second_engine():
     reset_config()
     with patch.object(TTS, "_speak_piper", side_effect=RuntimeError("offline")), patch.object(TTS, "_speak_espeak", side_effect=RuntimeError("offline")), patch.object(TTS, "_speak_pyttsx3", side_effect=RuntimeError("offline")), patch.object(TTS, "_speak_edge", side_effect=RuntimeError("offline")), patch.object(TTS, "_speak_gtts", return_value=None):
         result = TTS.say("Hello, this is a test.", language="en")
-    assert result == {"spoken": True, "provider": "gtts", "language": "en"}
+    assert result == {"spoken": True, "provider": "gtts", "language": "en", "approximation": False}
 
 
 def test_manual_provider_is_tried_first():
