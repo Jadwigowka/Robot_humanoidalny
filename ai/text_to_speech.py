@@ -30,7 +30,7 @@ LANGUAGE_ALIASES = {
     "turecki":"tr", "turkish":"tr", "wietnamski":"vi", "vietnamese":"vi", "walijski":"cy", "welsh":"cy",
     "hebrajski":"he", "hebrew":"he", "hindi":"hi", "perski":"fa", "persian":"fa", "tajski":"th", "thai":"th",
     "suahili":"sw", "swahili":"sw", "estoński":"et", "estonian":"et", "chorwacki":"hr", "croatian":"hr",
-    "xextan":"xex", "chiński uproszczony":"zh", "chiński tradycyjny":"zh", "mandarin":"zh", "cantonese":"yue",
+    "xextan":"xex", "chiński uproszczony":"zh", "chiński tradycyjny":"zh", "mandarin":"zh", "cantonese":"yue", "zh-cn":"zh", "zh-tw":"zh",
     "bośniacki":"bs", "bosnian":"bs", "bułgarski":"bg", "bulgarian":"bg", "macedoński":"mk", "macedonian":"mk",
     "esperanto":"eo", "interlingua":"ia", "ido":"io", "lojban":"jbo", "klingon":"piqd", "tlhingan hol":"piqd", "lingua franca nova":"lfn",
     "lang belta":"qdb", "belter":"qdb", "quenya":"qya", "sindarin":"sjn", "pyash":"py",
