@@ -5,7 +5,7 @@ from ai.speech_to_text import SpeechToText
 from ai.face_tracking import FaceTracker
 from ai.camera_vision import CameraVision
 
-speech_language = "pl-PL"
+speech_language = "auto"
 speech_provider = "auto"
 
 async def process_message(message, audio_data=None):
@@ -154,7 +154,7 @@ async def main():
     print("/tts-language <kod lub nazwa języka>")
     print("/tts-languages       - lista języków dostępnych lokalnie")
     print("/tts-status          - diagnostyka TTS")
-    print("/mic-language pl-PL|en-US|auto - język rozpoznawania mikrofonu")
+    print("/mic-language auto|pl-PL|en-US - język mikrofonu (auto wymaga lokalnego Whisper)")
     print("/mic-provider auto|offline|whisper|vosk|google - wybór STT")
     print("/provider <nazwa>    - wybierz dostawcę AI")
     print("/providers           - pokaż dostępność dostawców")
