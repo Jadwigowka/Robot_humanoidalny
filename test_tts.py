@@ -27,7 +27,7 @@ def test_language_aliases():
     assert TTS._language("Zdravo", "hr") == "hr"
     assert TTS._language("Saluton", "xextan") == "xextan"
     assert TTS._language("Hallo", "afrikaans") == "afrikaans"
-    assert TTS._language("Bonjour", "zh-cn") == "cmn"
+    assert TTS._language("Bonjour", "zh-cn") == "zh"
 
 
 def test_fallback_to_second_engine():
