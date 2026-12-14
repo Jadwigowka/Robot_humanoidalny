@@ -68,7 +68,9 @@ async def look_once(prompt="Opisz, co widzisz przed robotem."):
         camera = CameraVision(camera_index=0)
         image_data = await asyncio.to_thread(camera.capture_jpeg)
         answer = await asyncio.to_thread(gemini_bridge.analyze_image, image_data, prompt)
-        print("\\n[CAMERA] " + answer + "\\n")
+        print()
+        print("[CAMERA] " + answer)
+        print()
     except Exception as error:
         print(f"[CAMERA] {error}")
     finally:
