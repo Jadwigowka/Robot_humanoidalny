@@ -177,7 +177,11 @@ class TTS:
                     item = item.decode("utf-8", errors="ignore")
                 metadata.append("".join(char for char in str(item) if char.isprintable()))
             searchable = " ".join(metadata).lower()
-            if language.lower() in searchable:
+            # Match language tags such as en, en-us or pl-pl, not accidental
+            # substrings in voice names such as "Desktop" or "English".
+            import re
+            language_pattern = rf"(?<![a-z]){re.escape(language.lower())}(?:[-_][a-z0-9]+)?(?![a-z])"
+            if re.search(language_pattern, searchable):
                 matching_voice = voice
                 break
         if matching_voice is None:
