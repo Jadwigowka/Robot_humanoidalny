@@ -17,7 +17,11 @@ EXCLUDED_DIRS = {
 
 def main():
     parser = argparse.ArgumentParser(description="Policz linie kodu w repozytorium.")
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent)
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=Path(__file__).resolve().parents[1],
+    )
     args = parser.parse_args()
     root = args.root.resolve()
 
