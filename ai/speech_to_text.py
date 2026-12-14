@@ -6,9 +6,10 @@ import speech_recognition as sr
 class SpeechToText:
     """Odbiera wypowiedź, rozpoznaje tekst i udostępnia oryginalne audio."""
 
-    def __init__(self, microphone_index=None):
+    def __init__(self, microphone_index=None, language="pl-PL")
         self.recognizer = sr.Recognizer()
         self.microphone_index = microphone_index
+        self.language = language
         print("[MIC] Inicjalizacja mikrofonu...")
 
         try:
@@ -29,7 +30,7 @@ class SpeechToText:
                 )
 
             print("[MIC] Rozpoznawanie mowy...")
-            text = self.recognizer.recognize_google(audio, language="pl-PL")
+            text = self.recognizer.recognize_google(audio, language=self.language)
             wav_data = audio.get_wav_data()
             print(f"[MIC] Rozpoznano: {text}")
             return text, wav_data
@@ -44,6 +45,10 @@ class SpeechToText:
             raise RuntimeError(f"Błąd usługi rozpoznawania mowy: {error}") from error
         except OSError as error:
             raise RuntimeError(f"Błąd dostępu do mikrofonu: {error}") from error
+
+    def set_language(self, language):
+        self.language = str(language).strip()
+        return self.language
 
     def listen(self):
         """Wstecznie zgodna metoda zwracająca sam tekst."""
