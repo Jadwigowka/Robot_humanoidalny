@@ -73,7 +73,7 @@ Esperanto (`eo`) jest obsługiwane przez lokalny eSpeak NG. Na Ubuntu/Debian: `s
 
 ## Offline speech engines and constructed languages
 
-TTS tries local Piper (when a model is configured), eSpeak NG and pyttsx3 before online Edge TTS/gTTS. eSpeak NG includes a broad set of languages and some constructed languages, including Esperanto, Interlingua, Ido, Lojban, Klingon, Lang Belta, Quenya, Sindarin and Pyash; availability depends on the installed voice data (`espeak-ng --voices`). Interslavic currently uses Polish as an explicitly approximate pronunciation, not a native voice. Huttese and Toki Pona are experimental text-only entries.
+TTS tries local Piper (when a model is configured), eSpeak NG and pyttsx3 before online Edge TTS/gTTS. The eSpeak NG development catalog lists 136 languages and accents, including many natural languages and constructed languages: Esperanto, Interlingua, Ido, Lojban, Lingua Franca Nova, Klingon, Lang Belta, Quenya, Sindarin, Pyash and the experimental Xextan voice. The exact set depends on the installed distribution; inspect it with `espeak-ng --voices` or `/tts-languages`. Interslavic currently uses Polish as an explicitly approximate pronunciation, not a native voice. Huttese (Star Wars) and Toki Pona are experimental text-only entries; no native TTS voice is claimed for them.
 
 Install optional local engines with `pip install -r requirements-offline.txt`. Piper needs a separately downloaded ONNX voice model configured under `tts.piper_models` in `ai_config.json`. Install eSpeak NG on Ubuntu with `sudo apt install espeak-ng`.
 
