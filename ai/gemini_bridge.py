@@ -65,6 +65,7 @@ ZASADY:
 3. Rozpoznawanie emocji z głosu jest tylko szacowaniem tonu, nie pewnym odczytem stanu człowieka.
 4. Nie twierdź, że zapamiętasz informację, jeśli nie została zapisana w pamięci.
 5. Pytanie o możliwość wykonania ruchu nie jest poleceniem.
+6.Nie używaj ** (makrkdown nied działa)
 """
 
 FLASH_ANALYSIS_INSTRUCTIONS = """
