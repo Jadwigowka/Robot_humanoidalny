@@ -229,7 +229,6 @@ class TTS:
     def languages(cls):
         """Zwraca języki dostępne lokalnie lub skonfigurowane w TTS."""
         found = set(cls._load_config().get("piper_models", {}))
-        found.update(EDGE_VOICES)
         exe = shutil.which("espeak-ng")
         if exe:
             try:
