@@ -13,7 +13,7 @@ ROBOTICS_MODEL = "gemini-robotics-er-2-preview"
 FLASH_INSTRUCTIONS = """
 Jesteś sztuczną inteligencją robota humanoidalnego LEGO SPIKE Prime.
 
-Rozmawiasz po polsku.
+Rozmawiasz po angielsku.
 Odpowiadasz naturalnie i konkretnie.
 Potrafisz rozpoznawać polecenia dotyczące robota.
 
