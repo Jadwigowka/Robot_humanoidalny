@@ -13,14 +13,31 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "ai_config.json"
 
 LANGUAGE_ALIASES = {
+    # Główne języki i nazwy w języku polskim / angielskim.
     "polski":"pl", "polish":"pl", "pl-pl":"pl", "angielski":"en", "english":"en", "en-us":"en", "en-gb":"en",
     "niemiecki":"de", "german":"de", "francuski":"fr", "french":"fr", "hiszpański":"es", "spanish":"es",
     "włoski":"it", "italian":"it", "portugalski":"pt", "portuguese":"pt", "rosyjski":"ru", "russian":"ru",
     "ukraiński":"uk", "ukrainian":"uk", "japoński":"ja", "japanese":"ja", "chiński":"zh", "chinese":"zh",
-    "esperanto":"eo", "interlingua":"ia", "ido":"io", "lojban":"jbo", "klingon":"piqd",
-    "tlhingan hol":"piqd", "lang belta":"qdb", "belter":"qdb", "quenya":"qya", "sindarin":"sjn",
-    "pyash":"py", "międzysłowiański":"isv", "miedzyslowianski":"isv", "interslavic":"isv",
-    "huttese":"x-huttese", "toki pona":"x-tok",
+    "białoruski":"be", "belarusian":"be", "czeski":"cs", "czech":"cs", "słowacki":"sk", "slovak":"sk",
+    "słoweński":"sl", "slovenian":"sl", "chorwacki":"hr", "croatian":"hr", "serbski":"sr", "serbian":"sr",
+    "bośniacki":"bs", "bosnian":"bs", "bułgarski":"bg", "bulgarian":"bg", "macedoński":"mk", "macedonian":"mk",
+    "esperanto":"eo", "interlingua":"ia", "ido":"io", "lojban":"jbo", "klingon":"piqd", "tlhingan hol":"piqd",
+    "lang belta":"qdb", "belter":"qdb", "quenya":"qya", "sindarin":"sjn", "pyash":"py",
+    "lingua franca nova":"lfn", "interslavic":"isv", "międzysłowiański":"isv", "miedzyslowianski":"isv",
+    "huttese":"x-huttese", "toki pona":"x-tok", "xextan":"xex",
+    # Kody zgodne z katalogiem eSpeak NG; rzeczywista dostępność zależy od instalacji.
+    **{code: code for code in (
+        "ab af sq am ar an hy hyw as az ba cv eu be bn bpy bs bg my ca chr yue hak haw cmn crh "
+        "hr cs da nl en en-us en-029 en-gb-scotland eo et fa fa-latn fo fi fr fr-be fr-ch ga gd ka "
+        "de grc el kl gn gu ht he hi hu is id ia io it ja kn kok ko ku kaa kk ky la lb ltg lv lfn "
+        "lij lt jbo mi mk ms ml mt mr mto nci mn ne nb nog or om pap py ps pl pt pt-br qdb qu quc "
+        "qya pa piqd ro rup ru ru-lv uk sjn sr tn sd shn si sk sl smj es es-419 sw sv ta ti th tk "
+        "tt te tr ug ur uz vi vi-vn-x-central vi-vn-x-south cy xex"
+    ).split()},
+}
+ESPEAK_LANGUAGE_CODES = {
+    "zh": "cmn", "zh-cn": "cmn", "zh-tw": "cmn", "en-us": "en-us",
+    "pt-br": "pt-br", "fr-ca": "fr", "es-mx": "es-419",
 }
 EDGE_VOICES = {
     "pl":"pl-PL-ZofiaNeural", "en":"en-US-AriaNeural", "de":"de-DE-KatjaNeural",
@@ -108,7 +125,7 @@ class TTS:
     def _speak_espeak(cls,text,language,rate,volume):
         exe = shutil.which("espeak-ng")
         if not exe: raise TTSError("Brak espeak-ng (Ubuntu: sudo apt install espeak-ng).")
-        voice = ESPEAK_APPROX.get(language,language)
+        voice = ESPEAK_APPROX.get(language,ESPEAK_LANGUAGE_CODES.get(language,language))
         listing = subprocess.run([exe,"--voices"],capture_output=True,text=True,check=True).stdout
         if not any(line.split() and line.split()[1].startswith(voice) for line in listing.splitlines()[1:]):
             raise TTSError(f"Brak głosu eSpeak NG dla {language}.")
@@ -198,13 +215,30 @@ class TTS:
             raise TTSError("Żaden TTS nie zadziałał. "+" | ".join(errors))
 
     @classmethod
+    def languages(cls):
+        """Zwraca języki dostępne lokalnie lub skonfigurowane w TTS."""
+        found = set(cls._load_config().get("piper_models", {}))
+        found.update(EDGE_VOICES)
+        exe = shutil.which("espeak-ng")
+        if exe:
+            try:
+                listing = subprocess.run([exe, "--voices"], capture_output=True, text=True, check=True).stdout
+                for line in listing.splitlines()[1:]:
+                    columns = line.split()
+                    if len(columns) > 1:
+                        found.add(columns[1].lower())
+            except (OSError, subprocess.SubprocessError):
+                pass
+        return sorted(found)
+
+    @classmethod
     def status(cls):
         cfg=cls._load_config()
         return {"provider":cfg["provider"],"language":cfg["language"],"fallback":cfg["fallback"],
             "available":{"piper":shutil.which("piper") is not None,"espeak-ng":shutil.which("espeak-ng") is not None,
             "pyttsx3":importlib.util.find_spec("pyttsx3") is not None,"edge-tts":importlib.util.find_spec("edge_tts") is not None,
             "gtts":importlib.util.find_spec("gtts") is not None},
-            "piper_models":list(cfg.get("piper_models",{}))}
+            "piper_models":list(cfg.get("piper_models",{})), "local_languages":cls.languages()}
     @classmethod
     def stop(cls):
         with cls._lock:
