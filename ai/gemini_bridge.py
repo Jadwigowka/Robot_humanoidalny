@@ -24,6 +24,7 @@ provider_manager = None
 robot = None
 simulation_mode = False
 tts_enabled = True
+last_conversation_language = "pl"
 memory = RobotMemory()
 
 EMOTION_CODES = {
@@ -354,7 +355,12 @@ async def chat(message, audio_data=None):
     if not isinstance(message, str) or not message.strip():
         raise ValueError("Wiadomość nie może być pusta.")
 
+    global last_conversation_language
     message = message.strip()
+    detected_language = TTS.detect_language(
+        message, fallback=last_conversation_language
+    )
+    last_conversation_language = detected_language
     if message.lower().startswith("zapamiętaj:"):
         fact = message.split(":", 1)[1].strip()
         if fact:
@@ -443,11 +449,10 @@ async def chat(message, audio_data=None):
         )
 
     answer += f"\n\n[AI] Odpowiedział dostawca: {used_provider}."
-    await asyncio.to_thread(
-        speak,
-        answer,
-        TTS.detect_language(message) if TTS.status()["language"] == "auto" else None,
+    tts_language = (
+        detected_language if TTS.status()["language"] == "auto" else None
     )
+    await asyncio.to_thread(speak, answer, tts_language)
     return {
         "response": answer,
         "execution": execution,
