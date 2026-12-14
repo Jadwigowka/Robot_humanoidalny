@@ -3,6 +3,8 @@ import asyncio
 import importlib.util
 import json
 import os
+import shutil
+import subprocess
 import tempfile
 import threading
 from pathlib import Path
@@ -21,6 +23,7 @@ LANGUAGE_ALIASES = {
     "uk": "uk", "uk-ua": "uk", "ukrainian": "uk", "ukraiński": "uk",
     "ja": "ja", "ja-jp": "ja", "japanese": "ja", "japoński": "ja",
     "zh": "zh-cn", "zh-cn": "zh-cn", "chinese": "zh-cn", "chiński": "zh-cn",
+    "eo": "eo", "esperanto": "eo",
 }
 EDGE_VOICES = {
     "pl": "pl-PL-ZofiaNeural", "en": "en-US-AriaNeural",
@@ -61,8 +64,8 @@ class TTS:
         config = cls._load_config()
         if provider is not None:
             provider = str(provider).strip().lower()
-            if provider not in {"auto", "edge-tts", "gtts", "pyttsx3"}:
-                raise ValueError("Dostępne silniki TTS: auto, edge-tts, gtts, pyttsx3.")
+            if provider not in {"auto", "edge-tts", "gtts", "espeak-ng", "pyttsx3"}:
+                raise ValueError("Dostępne silniki TTS: auto, edge-tts, gtts, espeak-ng, pyttsx3.")
             config["provider"] = provider
         if language is not None:
             language = str(language).strip().lower()
@@ -105,7 +108,7 @@ class TTS:
         if selected == "auto":
             selected = cls.detect_language(text)
         language = LANGUAGE_ALIASES.get(str(selected).lower(), str(selected).lower())
-        return language if language in EDGE_VOICES else "en"
+        return language if language in EDGE_VOICES or language == "eo" else "en"
 
     @staticmethod
     def _play_file(path):
@@ -143,8 +146,11 @@ class TTS:
     def _speak_gtts(cls, text, language, rate, volume):
         try:
             from gtts import gTTS
+            from gtts.lang import tts_langs
         except ImportError as error:
             raise TTSError("Brak pakietu gTTS.") from error
+        if language not in tts_langs():
+            raise TTSError(f"Zainstalowana wersja gTTS nie obsługuje języka {language}.")
         with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as audio:
             path = audio.name
         try:
@@ -153,6 +159,18 @@ class TTS:
         finally:
             try: os.unlink(path)
             except OSError: pass
+
+    @staticmethod
+    def _speak_espeak_ng(text, language, rate, volume):
+        executable = shutil.which("espeak-ng")
+        if executable is None:
+            raise TTSError("Brak programu espeak-ng. Zainstaluj go przez: sudo apt install espeak-ng")
+        if language != "eo":
+            raise TTSError("Silnik espeak-ng jest tu skonfigurowany jako zapasowy głos Esperanto.")
+        subprocess.run(
+            [executable, "-v", "eo", "-s", str(rate), "-a", str(round(volume * 200)), str(text)],
+            check=True,
+        )
 
     @classmethod
     def _speak_pyttsx3(cls, text, language, rate, volume):
@@ -191,7 +209,7 @@ class TTS:
             config = cls._load_config()
             lang = cls._language(text, language)
             selected = (provider or config.get("provider", "auto")).lower()
-            order = ["edge-tts", "gtts", "pyttsx3"] if selected == "auto" else [selected]
+            order = ["edge-tts", "gtts", "espeak-ng", "pyttsx3"] if selected == "auto" else [selected]
             order.extend(config.get("fallback", []))
             order = list(dict.fromkeys(order))
             rate = int(speech_rate if speech_rate is not None else config.get("rate", 150))
@@ -201,6 +219,7 @@ class TTS:
                 try:
                     if name == "edge-tts": cls._speak_edge(str(text), lang, rate, level)
                     elif name == "gtts": cls._speak_gtts(str(text), lang, rate, level)
+                    elif name == "espeak-ng": cls._speak_espeak_ng(str(text), lang, rate, level)
                     elif name == "pyttsx3": cls._speak_pyttsx3(str(text), lang, rate, level)
                     else: continue
                     return {"spoken": True, "provider": name, "language": lang}
@@ -217,8 +236,11 @@ class TTS:
             "language": config.get("language", "auto"),
             "fallback": list(config.get("fallback", [])),
             "available": {
-                name: importlib.util.find_spec(module) is not None
-                for name, module in modules.items()
+                **{
+                    name: importlib.util.find_spec(module) is not None
+                    for name, module in modules.items()
+                },
+                "espeak-ng": shutil.which("espeak-ng") is not None,
             },
         }
 
