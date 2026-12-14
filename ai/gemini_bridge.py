@@ -416,7 +416,11 @@ async def chat(message, audio_data=None):
         )
 
     answer += f"\n\n[AI] Odpowiedział dostawca: {used_provider}."
-    await asyncio.to_thread(speak, answer)
+    await asyncio.to_thread(
+        speak,
+        answer,
+        TTS.detect_language(message) if TTS.status()["language"] == "auto" else None,
+    )
     return {
         "response": answer,
         "execution": execution,
