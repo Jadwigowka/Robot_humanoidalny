@@ -23,7 +23,7 @@ class SpeechToText:
             raise RuntimeError(f"Nie można otworzyć mikrofonu: {error}") from error
 
     def _offline_transcribe(self,wav_data):
-        if self.provider in ("auto","whisper") and importlib.util.find_spec("faster_whisper"):
+        if self.provider in ("auto","whisper","offline") and importlib.util.find_spec("faster_whisper"):
             try:
                 from faster_whisper import WhisperModel
                 if self._whisper is None:
@@ -38,9 +38,11 @@ class SpeechToText:
             model_paths = json.loads(os.getenv("VOSK_MODELS", "{}"))
         except json.JSONDecodeError:
             pass
+        if not isinstance(model_paths, dict):
+            model_paths = {}
         language_code = str(self.language).lower().split("-")[0]
         model_path = model_paths.get(language_code) or os.getenv("VOSK_MODEL_PATH")
-        if self.provider in ("auto","vosk") and model_path and importlib.util.find_spec("vosk"):
+        if self.provider in ("auto","vosk","offline") and model_path and importlib.util.find_spec("vosk"):
             from vosk import Model,KaldiRecognizer
             if self._vosk is None: self._vosk=Model(model_path)
             with wave.open(io.BytesIO(wav_data),"rb") as audio:
