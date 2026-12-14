@@ -19,7 +19,10 @@ def test_language_aliases():
     assert TTS._language("Cześć, jak się masz?", "pl-PL") == "pl"
     assert TTS._language("Bonjour tout le monde", "fr") == "fr"
     assert TTS._language("Saluton, kiel vi fartas?", "eo") == "eo"
-    assert TTS._language("Saluton, kiel vi fartas?", "esperanto") == "eo"\n    assert TTS._language("nu, dobro", "interslavic") == "isv"\n    assert TTS._language("Qapla!", "klingon") == "piqd"\n    assert TTS._language("Oya, beratna", "Lang Belta") == "qdb"
+    assert TTS._language("Saluton, kiel vi fartas?", "esperanto") == "eo"
+    assert TTS._language("nu, dobro", "interslavic") == "isv"
+    assert TTS._language("Qapla!", "klingon") == "piqd"
+    assert TTS._language("Oya, beratna", "Lang Belta") == "qdb"
 
 
 def test_fallback_to_second_engine():
