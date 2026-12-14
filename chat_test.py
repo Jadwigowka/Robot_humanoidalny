@@ -86,7 +86,8 @@ async def main():
     print("/memory              - pokaż pamięć")
     print("/tts on | /tts off   - sterowanie głosem TTS")
     print("/tts-provider auto|piper|espeak-ng|pyttsx3|edge-tts|gtts")
-    print("/tts-language auto|pl|en|eo|isv|piqd|ia|io|jbo|qdb|qya|sjn")
+    print("/tts-language <kod lub nazwa języka>")
+    print("/tts-languages       - lista języków dostępnych lokalnie")
     print("/tts-status          - diagnostyka TTS")
     print("/mic-language pl-PL|en-US|auto - język rozpoznawania mikrofonu")
     print("/mic-provider auto|whisper|vosk|google - wybór STT")
@@ -174,6 +175,11 @@ async def main():
                     print(f"Język TTS: {config['language']}\n")
                 except Exception as error:
                     print(f"[TTS] {error}\n")
+                continue
+            if lowered == "/tts-languages":
+                from ai.text_to_speech import TTS
+                languages = TTS.languages()
+                print("Języki lokalne / skonfigurowane:", ", ".join(languages) if languages else "brak wykrytych głosów")
                 continue
             if lowered == "/tts-status":
                 print("\nTTS:", gemini_bridge.get_tts_status(), "\n")
