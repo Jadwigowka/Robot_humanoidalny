@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/multi-ai-providers
+      - feature/multilingual-tts
       - fix/audit-bugs
   pull_request:
     branches:
