@@ -183,24 +183,24 @@ async def main():
                 provider = message.split(maxsplit=1)[1].strip()
                 try:
                     config = gemini_bridge.set_tts_provider(provider)
-                    print(f"Silnik TTS: {config['provider']}\\n")
+                    print(f"Silnik TTS: {config['provider']}\n")
                 except Exception as error:
-                    print(f"[TTS] {error}\\n")
+                    print(f"[TTS] {error}\n")
                 continue
             if lowered.startswith("/tts-language "):
                 language = message.split(maxsplit=1)[1].strip()
                 try:
                     config = gemini_bridge.set_tts_language(language)
-                    print(f"Język TTS: {config['language']}\\n")
+                    print(f"Język TTS: {config['language']}\n")
                 except Exception as error:
-                    print(f"[TTS] {error}\\n")
+                    print(f"[TTS] {error}\n")
                 continue
             if lowered == "/tts-status":
-                print("\\nTTS:", gemini_bridge.get_tts_status(), "\\n")
+                print("\nTTS:", gemini_bridge.get_tts_status(), "\n")
                 continue
             if lowered.startswith("/mic-language "):
                 speech_language = message.split(maxsplit=1)[1].strip()
-                print(f"Język rozpoznawania mowy: {speech_language}\\n")
+                print(f"Język rozpoznawania mowy: {speech_language}\n")
                 continue
 
             await process_message(message)
