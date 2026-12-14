@@ -87,6 +87,16 @@ Licznik linii kodu:
 python tools/count_lines.py
 ```
 
+## Kamera i analiza obrazu
+
+Aplikacja PC obsługuje kamerę komputera (domyślnie indeks `0`):
+
+- `/look [pytanie]` — wykonuje jedno zdjęcie i wysyła je do Gemini Vision.
+- `/camera-live [pytanie]` — pokazuje podgląd na żywo i analizuje klatkę co 3 sekundy; klawisz `Q` kończy tryb.
+- `/camera` — pozostaje osobnym trybem śledzenia twarzy i sterowania spojrzeniem LED.
+
+Analiza obrazu wymaga `GEMINI_API_KEY` i pakietu `google-genai`. Podgląd wideo działa lokalnie przez OpenCV, ale każda analizowana klatka jest wysyłana do Gemini, co zużywa transfer i limit API. To nie jest ciągłe rozumienie każdej klatki.
+
 ## Przyciski głównego huba
 
 - Lewy przycisk: wysyła komendę STOP do modułów.
