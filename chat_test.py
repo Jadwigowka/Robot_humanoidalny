@@ -6,6 +6,8 @@ from ai import gemini_bridge
 from ai.speech_to_text import SpeechToText
 from ai.face_tracking import FaceTracker
 
+speech_language = 'pl-PL'
+
 
 async def process_message(message, audio_data=None):
     if not message:
@@ -19,7 +21,7 @@ async def process_message(message, audio_data=None):
 
 async def microphone_once():
     try:
-        microphone = SpeechToText()
+        microphone = SpeechToText(language=speech_language)
         message, audio_data = await asyncio.to_thread(microphone.listen_with_audio)
         if message:
             await process_message(message, audio_data)
@@ -30,7 +32,7 @@ async def microphone_once():
 async def voice_mode():
     print("\nTryb głosowy aktywny. Powiedz 'koniec trybu głosowego', aby wrócić.\n")
     try:
-        microphone = SpeechToText()
+        microphone = SpeechToText(language=speech_language)
     except Exception as error:
         print(f"[MIC] {error}")
         return
@@ -89,6 +91,7 @@ def show_memory():
 
 
 async def main():
+    global speech_language
     await gemini_bridge.initialize(connect_robot=True, simulation=False)
     print("\nRobot AI uruchomiony.")
     print("/mic                 - jedna wypowiedź z mikrofonu")
@@ -196,8 +199,8 @@ async def main():
                 print("\\nTTS:", gemini_bridge.get_tts_status(), "\\n")
                 continue
             if lowered.startswith("/mic-language "):
-                language = message.split(maxsplit=1)[1].strip()
-                print(f"Język rozpoznawania mowy: {language}. Ustaw tę wartość przy tworzeniu SpeechToText(language=...).\\n")
+                speech_language = message.split(maxsplit=1)[1].strip()
+                print(f"Język rozpoznawania mowy: {speech_language}\\n")
                 continue
 
             await process_message(message)
