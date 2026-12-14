@@ -6,7 +6,7 @@ import speech_recognition as sr
 class SpeechToText:
     """Odbiera wypowiedź, rozpoznaje tekst i udostępnia oryginalne audio."""
 
-    def __init__(self, microphone_index=None, language="pl-PL")
+    def __init__(self, microphone_index=None, language="pl-PL"):
         self.recognizer = sr.Recognizer()
         self.microphone_index = microphone_index
         self.language = language
