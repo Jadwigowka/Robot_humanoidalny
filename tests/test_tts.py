@@ -30,6 +30,24 @@ def test_language_aliases():
     assert TTS._language("Bonjour", "zh-cn") == "zh"
 
 
+def test_language_detection_uses_confidence_and_fallback():
+    import sys
+    from types import SimpleNamespace
+
+    reset_config()
+    detector = SimpleNamespace(seed=None)
+    fake_langdetect = SimpleNamespace(
+        DetectorFactory=detector,
+        detect_langs=lambda text: [SimpleNamespace(lang="en", prob=0.95)],
+    )
+    with patch.dict(sys.modules, {"langdetect": fake_langdetect}):
+        assert TTS.detect_language("This is a sufficiently clear English sentence.") == "en"
+
+    fake_langdetect.detect_langs = lambda text: [SimpleNamespace(lang="de", prob=0.40)]
+    with patch.dict(sys.modules, {"langdetect": fake_langdetect}):
+        assert TTS.detect_language("Short unclear text", fallback="pl") == "pl"
+
+
 def test_fallback_to_second_engine():
     reset_config()
     with patch.object(TTS, "_speak_piper", side_effect=RuntimeError("offline")), patch.object(TTS, "_speak_espeak", side_effect=RuntimeError("offline")), patch.object(TTS, "_speak_pyttsx3", side_effect=RuntimeError("offline")), patch.object(TTS, "_speak_edge", side_effect=RuntimeError("offline")), patch.object(TTS, "_speak_gtts", return_value=None):

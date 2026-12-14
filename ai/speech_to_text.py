@@ -7,7 +7,7 @@ import json
 import speech_recognition as sr
 
 class SpeechToText:
-    def __init__(self,microphone_index=None,language="pl-PL",provider="auto"):
+    def __init__(self,microphone_index=None,language="auto",provider="auto"):
         self.recognizer=sr.Recognizer()
         self.microphone_index=microphone_index
         self.language=language

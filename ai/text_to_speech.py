@@ -113,11 +113,17 @@ class TTS:
 
     @staticmethod
     def detect_language(text, fallback="pl"):
+        """Wykrywa język tekstu; przy niskiej pewności zachowuje poprzedni."""
+        if not str(text or "").strip():
+            return fallback
         try:
-            from langdetect import DetectorFactory, detect
+            from langdetect import DetectorFactory, detect_langs
             DetectorFactory.seed = 0
-            detected = detect(str(text))
-            return LANGUAGE_ALIASES.get(detected,detected)
+            candidates = detect_langs(str(text))
+            if not candidates or candidates[0].prob < 0.60:
+                return fallback
+            detected = candidates[0].lang
+            return LANGUAGE_ALIASES.get(detected, detected)
         except Exception:
             return fallback
 
