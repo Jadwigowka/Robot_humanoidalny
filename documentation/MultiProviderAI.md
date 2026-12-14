@@ -59,3 +59,8 @@ Główna funkcja `gemini_bridge.chat()` korzysta teraz z `ProviderManager`, a wi
 Ta warstwa obsługuje zwykły tekst i odpowiedzi JSON. Analiza emocji z nagrania WAV pozostaje w Gemini, ponieważ adaptery Groq/DeepSeek/OpenRouter w tej implementacji są tekstowe. Polecenia STOP również nadal przechodzą przez istniejącą analizę Gemini Flash + Robotics-ER. Jeśli Gemini nie jest skonfigurowane, zwykły chat nadal działa przez pozostałych providerów, ale analiza głosowa i interpretacja poleceń ruchowych są wyłączone. Gemini Robotics-ER i zatwierdzanie poleceń ruchowych pozostają osobną integracją. Nie należy oddawać modelom tekstowym bezpośredniego, niezweryfikowanego sterowania silnikami.
 
 Pamięć SQLite, kamera i BLE nie są zmieniane przez sam menedżer providerów.
+
+
+## Synteza mowy (TTS)
+
+TTS jest niezależny od dostawcy tekstowego AI. Dostępne są `edge-tts`, `gTTS` i `pyttsx3`. Tryb `auto` przechodzi kolejno przez te silniki. Edge TTS i gTTS wymagają internetu; pyttsx3 działa lokalnie i korzysta z głosów zainstalowanych w systemie. Język jest wykrywany automatycznie, można go ustawić komendą `/tts-language en`, a silnik przez `/tts-provider edge-tts`. Diagnostyka: `/tts-status`.
