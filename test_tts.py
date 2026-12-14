@@ -89,15 +89,18 @@ def test_pyttsx3_does_not_use_wrong_language_voice():
         TTS._speak_pyttsx3("Hello", "en", 150, 1.0)
     assert engine.selected_voice == "english"
 
-    engine_without_polish = FakeEngine([english_voice])
-    TTS._engine = engine_without_polish
-    with patch.dict(sys.modules, {"pyttsx3": fake_module}):
-        try:
-            TTS._speak_pyttsx3("Dzień dobry", "pl", 150, 1.0)
-        except Exception as error:
-            assert "Brak lokalnego głosu pyttsx3" in str(error)
-        else:
-            raise AssertionError("pyttsx3 nie może użyć głosu w niewłaściwym języku")
+    for language in ("pl", "de"):
+        engine_without_language = FakeEngine([english_voice])
+        TTS._engine = engine_without_language
+        with patch.dict(sys.modules, {"pyttsx3": fake_module}):
+            try:
+                TTS._speak_pyttsx3("Test", language, 150, 1.0)
+            except Exception as error:
+                assert "Brak lokalnego głosu pyttsx3" in str(error)
+            else:
+                raise AssertionError(
+                    f"pyttsx3 nie może użyć głosu en dla języka {language}"
+                )
     TTS._engine = None
 
 
