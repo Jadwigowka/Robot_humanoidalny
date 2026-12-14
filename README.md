@@ -87,7 +87,7 @@ Licznik linii kodu:
 python tools/count_lines.py
 ```
 
-## Przyciski głównego huba
+## Kamera i analiza obrazu\n\nAplikacja PC obsługuje kamerę komputera (domyślnie indeks `0`):\n\n- `/look [pytanie]` — wykonuje jedno zdjęcie i wysyła je do Gemini Vision.\n- `/camera-live [pytanie]` — pokazuje podgląd na żywo i analizuje klatkę co 3 sekundy; klawisz `Q` kończy tryb.\n- `/camera` — pozostaje osobnym trybem śledzenia twarzy i sterowania spojrzeniem LED.\n\nAnaliza obrazu wymaga `GEMINI_API_KEY` i pakietu `google-genai`. Podgląd wideo działa lokalnie przez OpenCV, ale każda analizowana klatka jest wysyłana do Gemini, co zużywa transfer i limit API. To nie jest ciągłe rozumienie każdej klatki.\n\n## Przyciski głównego huba
 
 - Lewy przycisk: wysyła komendę STOP do modułów.
 - Prawy przycisk: wysyła komendę gestu nr 1.
