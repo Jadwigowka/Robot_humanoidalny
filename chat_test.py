@@ -77,36 +77,46 @@ async def look_once(prompt="Opisz, co widzisz przed robotem."):
 
 
 async def live_camera_mode(prompt="Opisz otoczenie i zwracaj uwagę na zauważalne zmiany."):
-    """Pokazuje podgląd i analizuje kolejne klatki w ustalonym odstępie."""
+    """Pokazuje podgląd i analizuje kolejne klatki bez blokowania okna kamery."""
     camera = None
+    analysis_task = None
+    last_analysis = 0.0
+    last_answer = "Oczekiwanie na analizę obrazu..."
+    import time
     try:
         camera = CameraVision(camera_index=0)
         print("[CAMERA] Podgląd na żywo. Analiza AI co 3 sekundy. Q kończy tryb.")
-        last_analysis = 0.0
-        last_answer = "Oczekiwanie na analizę obrazu..."
-        import time
         while True:
             frame = camera.read_frame()
             if frame is None:
                 raise RuntimeError("Nie udało się odczytać obrazu z kamery.")
-            now = time.monotonic()
-            if now - last_analysis >= 3.0:
-                image_data = camera.encode_jpeg(frame)
+
+            if analysis_task is not None and analysis_task.done():
                 try:
-                    last_answer = await asyncio.to_thread(
-                        gemini_bridge.analyze_image, image_data, prompt
-                    )
-                    print(f"\\n[CAMERA LIVE] {last_answer}\\n")
+                    last_answer = analysis_task.result()
+                    print(f"\n[CAMERA LIVE] {last_answer}\n")
                 except Exception as error:
                     last_answer = f"Błąd analizy: {error}"
                     print(f"[CAMERA] {last_answer}")
+                analysis_task = None
+
+            now = time.monotonic()
+            if analysis_task is None and now - last_analysis >= 3.0:
+                image_data = camera.encode_jpeg(frame)
+                analysis_task = asyncio.create_task(
+                    asyncio.to_thread(gemini_bridge.analyze_image, image_data, prompt)
+                )
                 last_analysis = now
+
             camera.show(frame, last_answer)
             if camera.quit_requested():
                 break
+            await asyncio.sleep(0.01)
     except Exception as error:
         print(f"[CAMERA] {error}")
     finally:
+        if analysis_task is not None:
+            analysis_task.cancel()
         if camera is not None:
             camera.close()
 
@@ -163,6 +173,14 @@ async def main():
                 continue
             if lowered == "/camera":
                 await camera_mode()
+                continue
+            if lowered == "/look" or lowered.startswith("/look "):
+                prompt = message[len("/look"):].strip() or "Opisz, co widzisz przed robotem."
+                await look_once(prompt)
+                continue
+            if lowered == "/camera-live" or lowered.startswith("/camera-live "):
+                prompt = message[len("/camera-live"):].strip() or "Opisz otoczenie i zauważalne zmiany."
+                await live_camera_mode(prompt)
                 continue
             if lowered == "/memory":
                 show_memory()
