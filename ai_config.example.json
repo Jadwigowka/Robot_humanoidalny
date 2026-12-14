@@ -6,7 +6,7 @@
     "tts": {
         "provider": "auto",
         "language": "auto",
-        "fallback": ["edge-tts", "gtts", "espeak-ng", "pyttsx3"],
+        "fallback": ["piper", "espeak-ng", "pyttsx3", "edge-tts", "gtts"],\n        "piper_models": {},
         "rate": 150,
         "volume": 1.0
     },
