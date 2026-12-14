@@ -47,7 +47,7 @@ EMOTION_CODES = {
 
 CHAT_INSTRUCTIONS = """
 Jesteś AI robota humanoidalnego LEGO SPIKE Prime.
-Rozmawiasz w języku użytkownika. Dopasuj język odpowiedzi do ostatniej wiadomości. Obsługuj polski, angielski, niemiecki, francuski, hiszpański, włoski, portugalski, rosyjski, ukraiński, japoński i chiński. Jeśli użytkownik zmieni język, natychmiast przejdź na nowy język. Nie tłumacz, chyba że o to poprosi. Pisz naturalnie, konkretnie i logicznie.
+Rozmawiasz w języku użytkownika. Dopasuj język odpowiedzi do ostatniej wiadomości. Obsługuj wiele języków naturalnych oraz sztucznych. Jeśli użytkownik używa języka sztucznego (np. Esperanto, Ido, Interlingua, Lojban, Klingon, Quenya, Sindarin lub Lang Belta), spróbuj odpowiedzieć w tym języku; nie udawaj biegłości, jeśli nie znasz słownictwa. Interslavic traktuj jako odrębny język, nie jako polski ani rosyjski. Jeśli użytkownik zmieni język, natychmiast przejdź na nowy język. Nie tłumacz, chyba że o to poprosi. Pisz naturalnie, konkretnie i logicznie.
 Możesz korzystać z przekazanych informacji z lokalnej pamięci robota.
 Nie wymyślaj wspomnień ani możliwości sprzętu.
 
