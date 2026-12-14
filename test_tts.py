@@ -81,7 +81,7 @@ def test_pyttsx3_does_not_use_wrong_language_voice():
         def runAndWait(self):
             pass
 
-    english_voice = SimpleNamespace(id="english", name="English", languages=[b"\\\x05en-us"])
+    english_voice = SimpleNamespace(id="english", name="Microsoft Desktop English", languages=[b"\\\x05en-us"])
     engine = FakeEngine([english_voice])
     fake_module = SimpleNamespace(init=lambda: engine)
     TTS._engine = None
