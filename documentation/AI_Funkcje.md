@@ -39,3 +39,10 @@ Aktualna dokumentacja repo opisuje silnik portu E głowy jako napęd uszu. Nie m
 Klasyfikacja głosu jest przybliżona. Jeśli pewność modelu jest niższa niż 0,65, twarz nie zmienia emocji na podstawie tej próbki. Model może się mylić; wynik nie jest diagnozą ani pewnym odczytem stanu rozmówcy.
 
 Do analizy emocji nagranie WAV jest wysyłane do Gemini. Rozpoznawanie tekstu nadal korzysta z Google Speech Recognition. Lokalna baza SQLite pozostaje na komputerze, ale jej fragmenty są przekazywane do Gemini jako kontekst rozmowy.
+
+
+## Wielojęzyczna synteza i rozpoznawanie mowy
+
+Synteza mowy obsługuje trzy silniki: `edge-tts` (głosy neuralne online), `gTTS` (online) oraz `pyttsx3` (lokalny, zależny od głosów systemowych). Tryb `auto` próbuje kolejno Edge TTS, gTTS i pyttsx3. Język odpowiedzi jest wykrywany automatycznie; można go wymusić przez `/tts-language en`.
+
+Komendy: `/tts-provider auto|edge-tts|gtts|pyttsx3`, `/tts-language auto|pl|en|de|fr|es|it|pt|ru|uk|ja|zh-cn`, `/tts-status`. Rozpoznawanie mowy przyjmuje parametr `SpeechToText(language="en-US")`; domyślnie pozostaje `pl-PL`. Automatyczne rozpoznawanie języka wejściowego nie jest włączone.
