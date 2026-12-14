@@ -13,7 +13,7 @@ EXPECTED = [
 
 
 def check_bridge_mapping():
-    source = Path(__file__).resolve().parents[1] / "bridge_pc.py".read_text(encoding="utf-8")
+    source = (Path(__file__).resolve().parents[1] / "bridge_pc.py").read_text(encoding="utf-8")
     tree = ast.parse(source)
     for node in tree.body:
         if isinstance(node, ast.Assign) and any(
