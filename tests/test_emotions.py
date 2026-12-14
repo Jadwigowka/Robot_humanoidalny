@@ -12,7 +12,7 @@ EXPECTED = [
 ]
 
 
-def check_bridge_mapping():
+def test_bridge_mapping():
     source = (Path(__file__).resolve().parents[1] / "bridge_pc.py").read_text(encoding="utf-8")
     tree = ast.parse(source)
     for node in tree.body:
@@ -26,7 +26,7 @@ def check_bridge_mapping():
     raise AssertionError("Brak EMOTION_CODES w bridge_pc.py")
 
 
-async def check_simulator():
+async def run_simulator_test():
     sim = RobotSimulator()
     for emotion in EXPECTED:
         result = await sim.send_emotion(emotion)
@@ -36,7 +36,5 @@ async def check_simulator():
     await sim.disconnect()
 
 
-if __name__ == "__main__":
-    check_bridge_mapping()
-    asyncio.run(check_simulator())
-    print("OK: 15 emocji, mapowanie bridge i symulator.")
+def test_simulator():
+    asyncio.run(run_simulator_test())
