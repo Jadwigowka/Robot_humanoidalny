@@ -14,15 +14,22 @@ class TTS:
             TTS.engine = pyttsx3.init()
 
     @staticmethod
-    def say(text, volume=1.0, speech_rate=150):
+    def say(text, volume=1.0, speech_rate=150, launguage == "en"):
         if not text:
             return
         with TTS.lock:
-            TTS.initialize()
-            TTS.engine.setProperty("volume", volume)
-            TTS.engine.setProperty("rate", speech_rate)
-            TTS.engine.say(str(text))
-            TTS.engine.runAndWait()
+            if launguage == "pl":
+                TTS.initialize()
+                TTS.engine.setProperty("volume", volume)
+                TTS.engine.setProperty("rate", speech_rate)
+                TTS.engine.say(str(text))
+                TTS.engine.runAndWait()
+            elif launguage == "en":
+                TTS.initialize()
+                TTS.engine.setProperty("volume", volume)
+                TTS.engine.setProperty("rate", speech_rate)
+                TTS.engine.say(str(text))
+                TTS.engine.runAndWait()
 
     @staticmethod
     def stop():

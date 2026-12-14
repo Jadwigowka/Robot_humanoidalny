@@ -147,11 +147,11 @@ def check_initialized():
         )
 
 
-def speak(text):
+def speak(text, launguage):
     if not tts_enabled:
         return
     try:
-        TTS.say(text)
+        TTS.say(text,launguage)
     except Exception as error:
         print(f"[TTS] Błąd syntezatora mowy: {error}")
 
