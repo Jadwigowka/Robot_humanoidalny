@@ -3,6 +3,7 @@ import asyncio
 from ai import gemini_bridge
 from ai.speech_to_text import SpeechToText
 from ai.face_tracking import FaceTracker
+from ai.camera_vision import CameraVision
 
 speech_language = "pl-PL"
 speech_provider = "auto"
@@ -60,6 +61,56 @@ async def camera_mode():
     except Exception as error:
         print(f"[VISION] {error}")
 
+async def look_once(prompt="Opisz, co widzisz przed robotem."):
+    """Pobiera jedno zdjęcie i przekazuje je do analizy AI."""
+    camera = None
+    try:
+        camera = CameraVision(camera_index=0)
+        image_data = await asyncio.to_thread(camera.capture_jpeg)
+        answer = await asyncio.to_thread(gemini_bridge.analyze_image, image_data, prompt)
+        print("\\n[CAMERA] " + answer + "\\n")
+    except Exception as error:
+        print(f"[CAMERA] {error}")
+    finally:
+        if camera is not None:
+            camera.close()
+
+
+async def live_camera_mode(prompt="Opisz otoczenie i zwracaj uwagę na zauważalne zmiany."):
+    """Pokazuje podgląd i analizuje kolejne klatki w ustalonym odstępie."""
+    camera = None
+    try:
+        camera = CameraVision(camera_index=0)
+        print("[CAMERA] Podgląd na żywo. Analiza AI co 3 sekundy. Q kończy tryb.")
+        last_analysis = 0.0
+        last_answer = "Oczekiwanie na analizę obrazu..."
+        import time
+        while True:
+            frame = camera.read_frame()
+            if frame is None:
+                raise RuntimeError("Nie udało się odczytać obrazu z kamery.")
+            now = time.monotonic()
+            if now - last_analysis >= 3.0:
+                image_data = camera.encode_jpeg(frame)
+                try:
+                    last_answer = await asyncio.to_thread(
+                        gemini_bridge.analyze_image, image_data, prompt
+                    )
+                    print(f"\\n[CAMERA LIVE] {last_answer}\\n")
+                except Exception as error:
+                    last_answer = f"Błąd analizy: {error}"
+                    print(f"[CAMERA] {last_answer}")
+                last_analysis = now
+            camera.show(frame, last_answer)
+            if camera.quit_requested():
+                break
+    except Exception as error:
+        print(f"[CAMERA] {error}")
+    finally:
+        if camera is not None:
+            camera.close()
+
+
 def show_memory():
     data = gemini_bridge.get_memory_summary()
     print("\nZAPISANE FAKTY:")
@@ -81,6 +132,8 @@ async def main():
     print("/mic                 - jedna wypowiedź z mikrofonu")
     print("/voice               - ciągła rozmowa głosowa")
     print("/camera              - śledzenie twarzy i spojrzenie LED")
+    print("/look [pytanie]      - zrób zdjęcie i zapytaj AI, co widzi")
+    print("/camera-live [pytanie] - podgląd i analiza obrazu na żywo (Q kończy)")
     print("/emotion zlosc       - test mimiki (15 emocji, nazwy w documentation/EMOCJE.md)")
     print("/remember treść      - zapisz fakt w pamięci lokalnej")
     print("/memory              - pokaż pamięć")
