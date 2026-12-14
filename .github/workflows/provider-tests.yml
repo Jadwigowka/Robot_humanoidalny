@@ -23,3 +23,5 @@ jobs:
         run: python test_provider_manager.py
       - name: Test emotion mapping and simulator
         run: python test_emotions.py
+      - name: Test multilingual TTS fallback
+        run: python test_tts.py
