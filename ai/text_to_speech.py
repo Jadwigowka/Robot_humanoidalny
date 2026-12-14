@@ -169,11 +169,22 @@ class TTS:
         if cls._engine is None: cls._engine=pyttsx3.init()
         engine=cls._engine
         engine.setProperty("rate",rate); engine.setProperty("volume",volume)
+        matching_voice = None
         for voice in engine.getProperty("voices"):
-            metadata=(str(voice.id)+" "+str(voice.name)+" "+str(getattr(voice,"languages",[]))).lower()
-            if language in metadata or LANGUAGE_ALIASES.get(language,"!").lower() in metadata:
-                engine.setProperty("voice",voice.id); break
-        engine.say(str(text)); engine.runAndWait()
+            metadata = [str(voice.id), str(voice.name)]
+            for item in getattr(voice, "languages", []):
+                if isinstance(item, bytes):
+                    item = item.decode("utf-8", errors="ignore")
+                metadata.append("".join(char for char in str(item) if char.isprintable()))
+            searchable = " ".join(metadata).lower()
+            if language.lower() in searchable:
+                matching_voice = voice
+                break
+        if matching_voice is None:
+            raise TTSError(f"Brak lokalnego głosu pyttsx3 dla języka {language}.")
+        engine.setProperty("voice", matching_voice.id)
+        engine.say(str(text))
+        engine.runAndWait()
 
     @classmethod
     def _speak_edge(cls,text,language,rate,volume):
