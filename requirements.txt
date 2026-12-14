@@ -4,3 +4,7 @@ SpeechRecognition
 PyAudio
 pyttsx3
 opencv-python
+edge-tts
+gTTS
+playsound==1.3.0
+langdetect
