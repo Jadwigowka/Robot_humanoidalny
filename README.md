@@ -97,6 +97,21 @@ Aplikacja PC obsługuje kamerę komputera (domyślnie indeks `0`):
 
 Analiza obrazu wymaga `GEMINI_API_KEY` i pakietu `google-genai`. Podgląd wideo działa lokalnie przez OpenCV, ale każda analizowana klatka jest wysyłana do Gemini, co zużywa transfer i limit API. To nie jest ciągłe rozumienie każdej klatki.
 
+## Automatyczny język rozmowy i TTS
+
+W konsoli `chat_test.py` mikrofon domyślnie działa w trybie automatycznego wykrywania języka:
+
+- `/mic` — rozpoznaje jedną wypowiedź.
+- `/voice` — prowadzi rozmowę głosową i może zmieniać język między kolejnymi wypowiedziami.
+- `/mic-language auto` — wykrywanie języka przez lokalny Whisper.
+- `/mic-language pl-PL` lub `/mic-language en-US` — wymuszenie języka dla Google Speech Recognition.
+- `/tts-language auto` — dobór języka głosu TTS do języka użytkownika.
+- `/tts-language pl` — ręczne wymuszenie języka syntezatora.
+
+Automatyczne rozpoznawanie języka mikrofonu wymaga `faster-whisper` i pobranego lokalnie modelu Whisper (domyślnie `small`). Opcjonalne pakiety instalujesz poleceniem `python -m pip install -r requirements-offline.txt`. Model musi być dostępny w lokalnym cache; można zmienić jego nazwę zmienną `ROBOT_WHISPER_MODEL`. Bez lokalnego Whisper wybierz jawny język przez `/mic-language`, aby korzystać z Google STT.
+
+Po każdej wypowiedzi AI wykrywa język tekstu, odpowiada w tym języku i przekazuje go do TTS. Przy niejednoznacznym lub bardzo krótkim tekście zachowuje ostatni rozpoznany język. Dostępny głos zależy od zainstalowanych silników i modeli; automatyczny wybór nie tworzy brakujących głosów.
+
 ## Przyciski głównego huba
 
 - Lewy przycisk: wysyła komendę STOP do modułów.
