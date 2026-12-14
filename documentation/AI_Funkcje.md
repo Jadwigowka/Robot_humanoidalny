@@ -51,3 +51,12 @@ Komendy: `/tts-provider auto|edge-tts|gtts|espeak-ng|pyttsx3`, `/tts-language au
 ### Esperanto
 
 Esperanto (`eo`) jest syntezowane przez systemowy eSpeak NG. W Ubuntu/Debian zainstaluj go poleceniem `sudo apt install espeak-ng`, a następnie wybierz `/tts-language eo`. Edge TTS nie ma skonfigurowanego głosu Esperanto. Aktualne wydania gTTS nie udostępniają tego języka, więc po sprawdzeniu dostępności języka silnik przechodzi dalej do eSpeak NG. Głos eSpeak NG jest bardziej syntetyczny niż neuralne głosy Edge TTS.
+
+
+## Offline i języki sztuczne
+
+TTS działa w kolejności offline-first: Piper (po skonfigurowaniu modelu), eSpeak NG, pyttsx3, a następnie usługi online Edge TTS i gTTS. eSpeak NG ma głosy dla wielu języków naturalnych i sztucznych, m.in. Esperanto (eo), Interlingua (ia), Ido (io), Lojban (jbo), Klingon (piqd), Lang Belta (qdb), Quenya (qya), Sindarin (sjn) i Pyash (py). Dokładna lista zależy od zainstalowanej wersji; sprawdź ją poleceniem `espeak-ng --voices`. Interslavic (isv) nie ma natywnego głosu w tym zestawie — używany jest polski jako przybliżenie. Huttese i Toki Pona są eksperymentalne i tekstowe.
+
+Zainstaluj lokalne głosy eSpeak NG: `sudo apt install espeak-ng`. Opcjonalne pakiety offline: `pip install -r requirements-offline.txt`. Piper wymaga osobnego pobrania pliku modelu ONNX i wpisania ścieżki w `ai_config.json` pod `tts.piper_models`.
+
+STT ma opcjonalne backendy faster-whisper i Vosk. `/mic-provider auto` preferuje lokalny model Whisper z cache, potem Vosk z modelem wskazanym przez `VOSK_MODEL_PATH`; jeśli ich nie ma, przechodzi do Google. `/mic-provider whisper` i `/mic-provider vosk` wymuszają offline. Modele trzeba pobrać wcześniej; samo rozpoznawanie nie pobiera ich w tle.
