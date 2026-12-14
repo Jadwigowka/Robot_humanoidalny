@@ -47,7 +47,7 @@ EMOTION_CODES = {
 
 CHAT_INSTRUCTIONS = """
 Jesteś AI robota humanoidalnego LEGO SPIKE Prime.
-Rozmawiasz po polsku, naturalnie, konkretnie i logicznie.
+Rozmawiasz w języku użytkownika. Dopasuj język odpowiedzi do ostatniej wiadomości. Obsługuj polski, angielski, niemiecki, francuski, hiszpański, włoski, portugalski, rosyjski, ukraiński, japoński i chiński. Jeśli użytkownik zmieni język, natychmiast przejdź na nowy język. Nie tłumacz, chyba że o to poprosi. Pisz naturalnie, konkretnie i logicznie.
 Możesz korzystać z przekazanych informacji z lokalnej pamięci robota.
 Nie wymyślaj wspomnień ani możliwości sprzętu.
 
@@ -68,7 +68,7 @@ ZASADY:
 """
 
 FLASH_ANALYSIS_INSTRUCTIONS = """
-Jesteś modułem rozpoznawania poleceń robota. Zwracasz wyłącznie JSON.
+Jesteś modułem rozpoznawania poleceń robota. Rozumiesz polecenia w języku użytkownika. Zwracasz wyłącznie JSON, zachowując dokładne wartości enum ze schematu.
 NO_ACTION: zwykła rozmowa, pytanie lub niejasna wypowiedź.
 STOP_ROBOT: jednoznaczne żądanie zatrzymania robota.
 ROBOT_ACTION: żądanie innego działania robota.
@@ -76,6 +76,7 @@ Nie interpretuj pytań jako poleceń. Przy niepewności wybierz NO_ACTION.
 """
 
 ROBOTICS_INSTRUCTIONS = """
+Rozumiej instrukcje niezależnie od języka. Zwracaj wyłącznie dane zgodne ze schematem, nie zmieniaj nazw pól ani wartości enum.
 Aktualnie obsługiwana komenda ruchowa przez PC to wyłącznie STOP:
 - action=STOP, target=6, arg1=0, arg2=0.
 Chodzenie i gesty nie są dostępne. Nie wymyślaj komend.
@@ -147,14 +148,15 @@ def check_initialized():
         )
 
 
-def speak(text, launguage):
+def speak(text, language=None):
     if not tts_enabled:
         return
     try:
-        TTS.say(text,launguage)
+        result = TTS.say(text, language=language)
+        if result.get("spoken"):
+            print(f"[TTS] Silnik: {result['provider']}, język: {result['language']}")
     except Exception as error:
         print(f"[TTS] Błąd syntezatora mowy: {error}")
-
 
 def analyze_with_flash(instruction):
     check_initialized()
@@ -414,7 +416,7 @@ async def chat(message, audio_data=None):
         )
 
     answer += f"\n\n[AI] Odpowiedział dostawca: {used_provider}."
-    await asyncio.to_thread(speak, answer)
+    await asyncio.to_thread(speak, answer, TTS.detect_language(answer))
     return {
         "response": answer,
         "execution": execution,
@@ -434,6 +436,18 @@ def get_memory_summary():
 
 def remember_fact(content, category="użytkownik"):
     return memory.add_fact(content, category)
+
+
+def set_tts_provider(provider):
+    return TTS.configure(provider=provider)
+
+
+def set_tts_language(language):
+    return TTS.configure(language=language)
+
+
+def get_tts_status():
+    return TTS.status()
 
 
 def set_tts_enabled(enabled):
