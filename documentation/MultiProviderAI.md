@@ -64,3 +64,8 @@ Pamięć SQLite, kamera i BLE nie są zmieniane przez sam menedżer providerów.
 ## Synteza mowy (TTS)
 
 TTS jest niezależny od dostawcy tekstowego AI. Dostępne są `edge-tts`, `gTTS` i `pyttsx3`. Tryb `auto` przechodzi kolejno przez te silniki. Edge TTS i gTTS wymagają internetu; pyttsx3 działa lokalnie i korzysta z głosów zainstalowanych w systemie. Język jest wykrywany automatycznie, można go ustawić komendą `/tts-language en`, a silnik przez `/tts-provider edge-tts`. Diagnostyka: `/tts-status`.
+
+
+### Esperanto
+
+Esperanto (`eo`) jest obsługiwane przez lokalny eSpeak NG. Na Ubuntu/Debian: `sudo apt install espeak-ng`, potem `/tts-language eo`. Edge TTS nie ma skonfigurowanego głosu dla Esperanto, a aktualne wydania gTTS usunęły ten język. eSpeak NG działa lokalnie i ma bardziej syntetyczne brzmienie.
