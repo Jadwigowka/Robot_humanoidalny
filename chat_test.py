@@ -75,6 +75,7 @@ def show_memory():
     print()
 
 async def main():
+    global speech_language, speech_provider
     await gemini_bridge.initialize(connect_robot=True, simulation=False)
     print("\nRobot AI uruchomiony.")
     print("/mic                 - jedna wypowiedź z mikrofonu")
