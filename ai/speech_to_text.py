@@ -3,6 +3,7 @@ import io
 import os
 import wave
 import importlib.util
+import json
 import speech_recognition as sr
 
 class SpeechToText:
@@ -32,7 +33,13 @@ class SpeechToText:
                 return " ".join(segment.text.strip() for segment in segments).strip()
             except Exception:
                 if self.provider=="whisper": raise
-        model_path=os.getenv("VOSK_MODEL_PATH")
+        model_paths = {}
+        try:
+            model_paths = json.loads(os.getenv("VOSK_MODELS", "{}"))
+        except json.JSONDecodeError:
+            pass
+        language_code = str(self.language).lower().split("-")[0]
+        model_path = model_paths.get(language_code) or os.getenv("VOSK_MODEL_PATH")
         if self.provider in ("auto","vosk") and model_path and importlib.util.find_spec("vosk"):
             from vosk import Model,KaldiRecognizer
             if self._vosk is None: self._vosk=Model(model_path)
@@ -57,6 +64,8 @@ class SpeechToText:
                 except RuntimeError:
                     if self.provider!="auto": raise
             if not text:
+                if self.language.lower() == "auto":
+                    raise RuntimeError("Automatyczne wykrywanie wymaga lokalnego Whisper. Dla Google ustaw jawny język, np. /mic-language pl-PL.")
                 text=self.recognizer.recognize_google(audio,language=self.language)
             print(f"[MIC] Rozpoznano: {text}")
             return text,wav_data
