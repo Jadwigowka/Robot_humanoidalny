@@ -40,10 +40,10 @@ def test_manual_provider_is_tried_first():
 
 def test_esperanto_uses_espeak_ng_fallback():
     reset_config()
-    with patch.object(TTS, "_speak_edge", side_effect=RuntimeError("no Esperanto voice")), patch.object(TTS, "_speak_gtts", side_effect=RuntimeError("unsupported language")), patch.object(TTS, "_speak_espeak_ng", return_value=None) as esperanto:
+    with patch.object(TTS, "_speak_espeak", return_value=None) as esperanto:
         result = TTS.say("Saluton, mondo!", language="eo")
     esperanto.assert_called_once()
-    assert result == {"spoken": True, "provider": "espeak-ng", "language": "eo"}
+    assert result == {"spoken": True, "provider": "espeak-ng", "language": "eo", "approximation": False}
 
 
 def test_empty_text_does_not_speak():
