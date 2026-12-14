@@ -3,6 +3,13 @@
     "fallback": ["gemini", "groq", "deepseek", "openrouter"],
     "fallback_enabled": true,
     "request_timeout": 45,
+    "tts": {
+        "provider": "auto",
+        "language": "auto",
+        "fallback": ["edge-tts", "gtts", "pyttsx3"],
+        "rate": 150,
+        "volume": 1.0
+    },
     "providers": {
         "gemini": {"enabled": true, "model": "gemini-3.8-flash", "api_key_env": "GEMINI_API_KEY"},
         "groq": {"enabled": true, "model": "openai/gpt-oss-20b", "base_url": "https://api.groq.com/openai/v1", "api_key_env": "GROQ_API_KEY"},
