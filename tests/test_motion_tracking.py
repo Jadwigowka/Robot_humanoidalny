@@ -41,3 +41,27 @@ def test_validate_supported_arm_joints(target, motor):
 def test_validate_rejects_unsupported_or_unsafe_joint(target, motor, angle):
     with pytest.raises(ValueError):
         validate_joint_target(target, motor, angle)
+
+
+def test_bridge_accepts_only_safe_arm_position_commands():
+    pytest.importorskip("bleak")
+    from bridge_pc import RobotBridge
+
+    RobotBridge._validate_command(3, 5, 0, 30)
+    RobotBridge._validate_command(4, 5, 3, -30)
+
+
+@pytest.mark.parametrize("target,motor,angle", [
+    (1, 0, 30), (2, 0, 30), (3, 1, 30), (4, 3, 91),
+])
+def test_bridge_rejects_unsafe_position_commands(target, motor, angle):
+    pytest.importorskip("bleak")
+    from bridge_pc import RobotBridge
+
+    with pytest.raises(ValueError):
+        RobotBridge._validate_command(target, 5, motor, angle)
+
+
+def test_validate_joint_target_rejects_missing_values():
+    with pytest.raises(ValueError):
+        validate_joint_target(None, 0, 20)
