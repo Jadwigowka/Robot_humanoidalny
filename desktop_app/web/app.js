@@ -4,7 +4,8 @@ const state = {
   cameraStream: null, cameraBusy: false,
   motionTask: null, motionFrame: null, motionActive: false,
   motionBusy: false, motionLastSent: {}, motionLastSentAt: 0,
-  motionLastPoseAt: 0, poseModule: null, motionControlEnabled: false
+  motionLastPoseAt: 0, poseModule: null, handTask: null,
+  smoothedPose: null, smoothedHands: [], motionControlEnabled: false
 };
 const icons = {AI:"✧",Głos:"♫",Wizja:"◎",Robot:"⌘",Narzędzia:"⚙"};
 const titles = {
@@ -314,15 +315,49 @@ async function loadPoseModel() {
   );
   state.poseModule=await vision.PoseLandmarker.createFromOptions(fileset,{
     baseOptions:{
-      modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task"
+      modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task"
     },
     runningMode:"VIDEO",
     numPoses:1,
-    minPoseDetectionConfidence:0.6,
-    minPosePresenceConfidence:0.6,
-    minTrackingConfidence:0.6
+    minPoseDetectionConfidence:Number($("#motion-confidence").value),
+    minPosePresenceConfidence:Number($("#motion-confidence").value),
+    minTrackingConfidence:Number($("#motion-confidence").value)
   });
   return state.poseModule;
+}
+async function loadHandModel() {
+  if(state.handTask) return state.handTask;
+  const moduleUrl="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
+  const vision=await import(moduleUrl);
+  const fileset=await vision.FilesetResolver.forVisionTasks(
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+  );
+  state.handTask=await vision.HandLandmarker.createFromOptions(fileset,{
+    baseOptions:{
+      modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
+    },
+    runningMode:"VIDEO",
+    numHands:2,
+    minHandDetectionConfidence:0.5,
+    minHandPresenceConfidence:0.5,
+    minTrackingConfidence:0.5
+  });
+  return state.handTask;
+}
+function smoothLandmarkSet(points, previous, alpha) {
+  if(!points) return null;
+  if(!previous||previous.length!==points.length) return points.map(point=>({...point}));
+  return points.map((point,index)=>{
+    const old=previous[index];
+    return {
+      ...point,
+      x:old.x+(point.x-old.x)*alpha,
+      y:old.y+(point.y-old.y)*alpha,
+      z:(old.z??0)+((point.z??0)-(old.z??0))*alpha,
+      visibility:point.visibility===undefined?old.visibility:
+        (old.visibility??point.visibility)+((point.visibility??0)-(old.visibility??0))*alpha
+    };
+  });
 }
 function poseAngle(a,b,c) {
   const first=[a.x-b.x,a.y-b.y], second=[c.x-b.x,c.y-b.y];
@@ -343,7 +378,8 @@ const POSE_CONNECTIONS = [
   [11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[29,31],
   [27,31],[24,26],[26,28],[28,30],[30,32],[28,32]
 ];
-function drawPose(landmarks) {
+const HAND_CONNECTIONS=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function drawPose(landmarks,hands=[]) {
   const canvas=$("#pose-overlay"), video=$("#camera-preview");
   if(!canvas||!video.videoWidth) return;
   if(canvas.width!==video.videoWidth||canvas.height!==video.videoHeight) {
@@ -370,10 +406,28 @@ function drawPose(landmarks) {
     ctx.arc(point.x*canvas.width,point.y*canvas.height,Math.max(3,canvas.width/240),0,Math.PI*2);
     ctx.fill();
   }
-  const count=landmarks.filter(visible).length;
+  let count=landmarks.filter(visible).length;
+  ctx.lineWidth=Math.max(2,canvas.width/520);
+  ctx.strokeStyle="#f2bd72";
+  ctx.fillStyle="#ffd49a";
+  for(const hand of hands) {
+    for(const [a,b] of HAND_CONNECTIONS) {
+      if(!hand[a]||!hand[b]) continue;
+      ctx.beginPath();
+      ctx.moveTo(hand[a].x*canvas.width,hand[a].y*canvas.height);
+      ctx.lineTo(hand[b].x*canvas.width,hand[b].y*canvas.height);
+      ctx.stroke();
+    }
+    for(const point of hand) {
+      ctx.beginPath();
+      ctx.arc(point.x*canvas.width,point.y*canvas.height,Math.max(2,canvas.width/360),0,Math.PI*2);
+      ctx.fill();
+    }
+    count+=hand.length;
+  }
   const status=$("#pose-detection-status");
   if(status) {
-    status.textContent="SYLWETKA WYKRYTA · "+count+"/33 punktów";
+    status.textContent="SYLWETKA + DŁONIE · "+count+" punktów (33 ciało + do 42 dłonie)";
     status.classList.add("detected");
   }
 }
@@ -389,7 +443,8 @@ function buildPoseCommands(landmarks) {
   ];
   for(const side of sides) {
     const points=[landmarks[side.shoulder],landmarks[side.elbow],landmarks[side.wrist],landmarks[side.hip]];
-    if(points.some(point=>(point.visibility??1)<0.6)) continue;
+    const confidence=Number($("#motion-confidence").value);
+    if(points.some(point=>(point.visibility??1)<confidence)) continue;
     const shoulderAngle=poseAngle(points[3],points[0],points[1]);
     const elbowAngle=poseAngle(points[0],points[1],points[2]);
     if(shoulderAngle===null||elbowAngle===null) continue;
@@ -410,7 +465,11 @@ async function stopMotionTracking(sendStop=true,message="Motion Tracking zatrzym
   state.motionFrame=null;
   if(state.motionTask) {
     try { state.motionTask.close(); } catch {}
+    try { state.handTask?.close(); } catch {}
     state.motionTask=null;
+    state.handTask=null;
+    state.smoothedPose=null;
+    state.smoothedHands=[];
     state.poseModule=null;
   }
   const canvas=$("#pose-overlay");
@@ -454,10 +513,20 @@ async function motionTrackingFrame() {
     return;
   }
   state.motionLastPoseAt=Date.now();
-  drawPose(landmarks);
+  const alpha=Number($("#motion-smoothing").value);
+  state.smoothedPose=smoothLandmarkSet(landmarks,state.smoothedPose,alpha);
+  let hands=[];
+  try {
+    const handResult=state.handTask?.detectForVideo(video,performance.now());
+    hands=handResult?.landmarks||[];
+  } catch(error) {
+    $("#motion-status").textContent="Śledzenie dłoni chwilowo niedostępne: "+error.message;
+  }
+  state.smoothedHands=hands.map((hand,index)=>smoothLandmarkSet(hand,state.smoothedHands[index],alpha));
+  drawPose(state.smoothedPose,state.smoothedHands);
   if(!state.motionControlEnabled||state.motionBusy||Date.now()-state.motionLastSentAt<220) return;
   let commands;
-  try { commands=buildPoseCommands(landmarks); }
+  try { commands=buildPoseCommands(state.smoothedPose); }
   catch(error) {
     await stopMotionTracking(true,error.message);
     return;
@@ -504,6 +573,9 @@ $("#motion-start").addEventListener("click",async()=>{
     }
     $("#motion-status").textContent="Ładowanie modelu pozy (wymaga internetu przy pierwszym uruchomieniu)…";
     state.motionTask=await loadPoseModel();
+    await loadHandModel();
+    state.smoothedPose=null;
+    state.smoothedHands=[];
     state.motionControlEnabled=controlEnabled;
     state.motionLastSent={};
     state.motionLastSentAt=0;
@@ -540,7 +612,8 @@ $("#memory-reset").addEventListener("click",async()=>{
 });
 $("#personality-save").addEventListener("click", async () => { try { await post("/api/personality/profile", {profile:$("#personality-profile").value}); toast("Zapisano osobowość AI."); } catch(error) { toast(error.message); } });
 $("#proactive-save").addEventListener("click", async () => { try { await post("/api/personality/proactive", {enabled:$("#proactive-enabled").checked}); toast("Zapisano ustawienie."); } catch(error) { toast(error.message); } });
-$("#visual-run").addEventListener("click", async () => { try { const program=JSON.parse($("#visual-program").value); const result=await post("/api/visual-programming/simulate", {program,distance_cm:Number($("#visual-distance").value)}); $("#visual-output").textContent=JSON.stringify(result.result,null,2); } catch(error) { $("#visual-output").textContent="Błąd: "+error.message; } });
+$("#visual-run").addEventListener("click", async () => { try { const program=window.RobotBlocks?.toProgram()||JSON.parse($("#visual-program").value); $("#visual-program").value=JSON.stringify(program,null,2); const result=await post("/api/visual-programming/simulate", {program,distance_cm:Number($("#visual-distance").value)}); $("#visual-output").textContent=JSON.stringify(result.result,null,2); } catch(error) { $("#visual-output").textContent="Błąd: "+error.message; } });
+$("#visual-reset").addEventListener("click",()=>window.RobotBlocks?.reset());
 $("#skill-save").addEventListener("click", async () => { try { const steps=JSON.parse($("#skill-steps").value); await post("/api/skills/save", {name:$("#skill-name").value,description:$("#skill-description").value,steps}); toast("Zapisano demonstrację. Nie jest wykonywalna."); await loadBehaviors(); } catch(error) { toast(error.message); } });
 let searchTimer;
 $("#search").addEventListener("input",()=>{
