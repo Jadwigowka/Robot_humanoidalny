@@ -121,3 +121,16 @@ def test_programming_workspace_has_both_editors_and_python_export():
     assert 'function switchProgramTab(name)' in app
     assert "loadIDEStatus();" in app
     assert "nie jest to Pybricks MicroPython" in blockly
+
+
+def test_motion_tracking_covers_face_hands_full_body_and_joint_readout():
+    root = Path(__file__).resolve().parents[1]
+    html = (root / "desktop_app" / "web" / "index.html").read_text(encoding="utf-8")
+    app = (root / "desktop_app" / "web" / "app.js").read_text(encoding="utf-8")
+    assert 'id="motion-joints"' in html
+    assert "FaceLandmarker.createFromOptions" in app
+    assert "FACE_LANDMARKS_TESSELATION" in app
+    assert "HandLandmarker.createFromOptions" in app
+    assert '"Kolano L"' in app and '"Kostka P"' in app
+    assert 'CIAŁO ' in app and 'TWARZ ' in app
+    assert "updateJointReadout(state.smoothedPose)" in app
