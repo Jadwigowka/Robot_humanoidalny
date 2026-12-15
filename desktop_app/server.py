@@ -155,6 +155,8 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
                 result = self.ai.set_provider(data.get("name", ""))
             elif parsed.path == "/api/ai/fallback":
                 result = self.ai.set_fallback(data.get("enabled", True))
+            elif parsed.path == "/api/ai/tts/stop":
+                result = self.ai.stop_speech()
             elif parsed.path == "/api/ai/tts":
                 result = self.ai.set_tts(
                     data.get("enabled"), data.get("provider"), data.get("language")
