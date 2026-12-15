@@ -8,8 +8,8 @@ from desktop_app.plugin_manager import PluginError, PluginManager
 
 def make_manager(tmp_path):
     root = Path(tmp_path) / "runtime"
-    manager = PluginManager(root)
-    package = manager.packages_dir / "test-plugin"
+    marketplace = root / "marketplace"
+    package = marketplace / "packages" / "test-plugin"
     package.mkdir(parents=True)
     manifest = {
         "id": "test-plugin",
@@ -20,8 +20,10 @@ def make_manager(tmp_path):
         "permissions": ["robot.read"],
     }
     (package / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
-    manager.catalog_path.write_text(json.dumps({"plugins": [manifest]}), encoding="utf-8")
-    return manager
+    (marketplace / "catalog.json").write_text(
+        json.dumps({"plugins": [manifest]}), encoding="utf-8"
+    )
+    return PluginManager(root, marketplace_dir=marketplace)
 
 
 def test_install_and_enable_requires_permission(tmp_path):
@@ -53,7 +55,6 @@ def test_unknown_plugin_cannot_be_installed(tmp_path):
 def test_symlink_in_package_is_rejected(tmp_path):
     manager = make_manager(tmp_path)
     package = manager.packages_dir / "test-plugin"
-    target = package / "linked"
-    target.symlink_to(package / "plugin.json")
+    (package / "linked").symlink_to(package / "plugin.json")
     with pytest.raises(PluginError, match="dowiązań"):
         manager.install("test-plugin")
