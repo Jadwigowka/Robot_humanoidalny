@@ -287,6 +287,6 @@ document.addEventListener("pointercancel",stopActiveMotor);
 window.addEventListener("blur",stopActiveMotor);
 window.addEventListener("beforeunload",()=>{
   if(state.cameraStream) state.cameraStream.getTracks().forEach(track=>track.stop());
-  if(state.activeMotor) navigator.sendBeacon("/api/robot/stop");
+  if(state.activeMotor) navigator.sendBeacon("/api/robot/stop",new Blob(["{}"],{type:"application/json"}));
 });
 refresh().catch(error=>{$("#connection").textContent="Brak połączenia";toast(error.message);});
