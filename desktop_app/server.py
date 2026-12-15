@@ -139,6 +139,8 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
                     int(data.get("target", -1)), int(data.get("motor", -1)),
                     int(data.get("speed", 0))
                 )
+            elif parsed.path == "/api/robot/motion/pose":
+                result = self.robot.motion_pose(data.get("commands"))
             elif parsed.path == "/api/robot/stop":
                 result = self.robot.stop()
             elif parsed.path == "/api/robot/emotion":
