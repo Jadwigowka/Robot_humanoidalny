@@ -282,10 +282,24 @@ $("#camera-analyze").addEventListener("click",async()=>{
   $("#vision-result").textContent="Analizowanie obrazu przez Gemini…";
   try {
     const canvas=document.createElement("canvas");
-    canvas.width=video.videoWidth; canvas.height=video.videoHeight;
-    canvas.getContext("2d").drawImage(video,0,0);
-    const image=canvas.toDataURL("image/jpeg",0.82).split(",")[1];
-    const data=await post("/api/ai/vision",{image,prompt:$("#vision-prompt").value.trim()});
+    const scale=Math.min(1,1280/video.videoWidth,720/video.videoHeight);
+    canvas.width=Math.max(1,Math.round(video.videoWidth*scale));
+    canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
+    const context=canvas.getContext("2d",{alpha:false});
+    context.drawImage(video,0,0,canvas.width,canvas.height);
+    let quality=0.82;
+    let encoded=canvas.toDataURL("image/jpeg",quality).split(",")[1];
+    const maxBase64Length=Math.ceil(5*1024*1024*4/3);
+    for(let attempt=0;encoded.length>maxBase64Length&&attempt<5;attempt++) {
+      canvas.width=Math.max(1,Math.round(canvas.width*0.8));
+      canvas.height=Math.max(1,Math.round(canvas.height*0.8));
+      quality=Math.max(0.5,quality-0.08);
+      context.drawImage(video,0,0,canvas.width,canvas.height);
+      encoded=canvas.toDataURL("image/jpeg",quality).split(",")[1];
+    }
+    if(encoded.length>maxBase64Length) throw new Error("Nie udało się zmniejszyć obrazu do limitu 5 MB.");
+    $("#vision-result").textContent="Wysyłanie obrazu "+canvas.width+" × "+canvas.height+"…";
+    const data=await post("/api/ai/vision",{image:encoded,prompt:$("#vision-prompt").value.trim()});
     $("#vision-result").textContent=data.result;
   } catch(error) { $("#vision-result").textContent=error.message; }
   finally { state.cameraBusy=false; }
@@ -322,25 +336,45 @@ function mapPoseAngle(value,min,max,invert=false) {
   if(invert) ratio=1-ratio;
   return Math.round(min+ratio*(max-min));
 }
+const POSE_CONNECTIONS = [
+  [0,1],[1,2],[2,3],[3,7],[0,4],[4,5],[5,6],[6,8],
+  [9,10],[11,12],[11,13],[13,15],[15,17],[15,19],[15,21],
+  [17,19],[12,14],[14,16],[16,18],[16,20],[16,22],[18,20],
+  [11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[29,31],
+  [27,31],[24,26],[26,28],[28,30],[30,32],[28,32]
+];
 function drawPose(landmarks) {
   const canvas=$("#pose-overlay"), video=$("#camera-preview");
   if(!canvas||!video.videoWidth) return;
-  canvas.width=video.videoWidth; canvas.height=video.videoHeight;
+  if(canvas.width!==video.videoWidth||canvas.height!==video.videoHeight) {
+    canvas.width=video.videoWidth;
+    canvas.height=video.videoHeight;
+  }
   const ctx=canvas.getContext("2d");
   ctx.clearRect(0,0,canvas.width,canvas.height);
-  const links=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24]];
-  ctx.lineWidth=Math.max(2,canvas.width/320);
+  const visible=point=>(point.visibility??1)>=0.5;
+  ctx.lineWidth=Math.max(2,canvas.width/420);
+  ctx.lineCap="round";
   ctx.strokeStyle="#73d6ad";
-  for(const [a,b] of links) {
-    if((landmarks[a].visibility??1)<0.45||(landmarks[b].visibility??1)<0.45) continue;
-    ctx.beginPath(); ctx.moveTo(landmarks[a].x*canvas.width,landmarks[a].y*canvas.height);
-    ctx.lineTo(landmarks[b].x*canvas.width,landmarks[b].y*canvas.height); ctx.stroke();
+  for(const [a,b] of POSE_CONNECTIONS) {
+    if(!visible(landmarks[a])||!visible(landmarks[b])) continue;
+    ctx.beginPath();
+    ctx.moveTo(landmarks[a].x*canvas.width,landmarks[a].y*canvas.height);
+    ctx.lineTo(landmarks[b].x*canvas.width,landmarks[b].y*canvas.height);
+    ctx.stroke();
   }
   ctx.fillStyle="#8eb5ff";
-  for(const index of [11,12,13,14,15,16,23,24]) {
-    const point=landmarks[index];
-    if((point.visibility??1)<0.45) continue;
-    ctx.beginPath(); ctx.arc(point.x*canvas.width,point.y*canvas.height,Math.max(3,canvas.width/180),0,Math.PI*2); ctx.fill();
+  for(const point of landmarks) {
+    if(!visible(point)) continue;
+    ctx.beginPath();
+    ctx.arc(point.x*canvas.width,point.y*canvas.height,Math.max(3,canvas.width/240),0,Math.PI*2);
+    ctx.fill();
+  }
+  const count=landmarks.filter(visible).length;
+  const status=$("#pose-detection-status");
+  if(status) {
+    status.textContent="SYLWETKA WYKRYTA · "+count+"/33 punktów";
+    status.classList.add("detected");
   }
 }
 function buildPoseCommands(landmarks) {
@@ -401,6 +435,11 @@ async function motionTrackingFrame() {
   }
   const landmarks=result.landmarks?.[0];
   if(!landmarks) {
+    const poseStatus=$("#pose-detection-status");
+    if(poseStatus) {
+      poseStatus.textContent="SZUKAM SYLWETKI…";
+      poseStatus.classList.remove("detected");
+    }
     if(Date.now()-state.motionLastPoseAt>1000) {
       await stopMotionTracking(true,"Nie wykryto sylwetki przez ponad sekundę. Silniki zatrzymane.");
     } else {
