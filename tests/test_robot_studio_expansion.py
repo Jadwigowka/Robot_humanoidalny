@@ -81,3 +81,44 @@ def test_plugin_reviews_are_local_and_validated(tmp_path):
     assert reviews.rate("sample", 5, "Works")["scope"] == "local"
     with pytest.raises(ValueError):
         reviews.rate("sample", 8)
+
+
+
+def test_tts_stop_does_not_wait_for_synthesis_lock():
+    import threading
+    from ai.text_to_speech import TTS
+
+    finished = threading.Event()
+    TTS._lock.acquire()
+    try:
+        worker = threading.Thread(target=lambda: (TTS.stop(), finished.set()))
+        worker.start()
+        assert finished.wait(0.5)
+        worker.join(timeout=0.5)
+    finally:
+        TTS._lock.release()
+
+
+def test_tts_stop_terminates_active_player():
+    from ai.text_to_speech import TTS
+
+    class FakeProcess:
+        def __init__(self):
+            self.terminated = False
+        def poll(self):
+            return None if not self.terminated else 0
+        def terminate(self):
+            self.terminated = True
+        def wait(self, timeout=None):
+            return 0
+        def kill(self):
+            self.terminated = True
+
+    previous = TTS._playback_process
+    fake = FakeProcess()
+    TTS._playback_process = fake
+    try:
+        assert TTS.stop()["stopped"] is True
+        assert fake.terminated is True
+    finally:
+        TTS._playback_process = previous
