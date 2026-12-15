@@ -208,3 +208,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
   .blockly-workspace{height:500px;min-height:360px}
   .program-panel .ide-frame-wrap{height:calc(100vh - 420px);min-height:520px}
 }
+
+.emotion-status-info{display:flex;flex-direction:column;gap:4px;min-width:190px}
+.emotion-connect-actions{display:flex;gap:7px;flex-wrap:wrap}
+@media(max-width:600px){.emotion-connect-actions{width:100%}.emotion-connect-actions .action{flex:1}}
