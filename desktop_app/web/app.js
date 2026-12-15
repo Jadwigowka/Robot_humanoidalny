@@ -452,7 +452,8 @@ async function loadPoseModel() {
     numPoses:1,
     minPoseDetectionConfidence:Number($("#motion-confidence").value),
     minPosePresenceConfidence:Number($("#motion-confidence").value),
-    minTrackingConfidence:Number($("#motion-confidence").value)
+    minTrackingConfidence:Number($("#motion-confidence").value),
+    outputSegmentationMasks:true
   });
   return state.poseModule;
 }
@@ -532,7 +533,33 @@ const POSE_CONNECTIONS = [
   [27,31],[24,26],[26,28],[28,30],[30,32],[28,32]
 ];
 const HAND_CONNECTIONS=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
-function drawPose(landmarks,hands=[],face=null) {
+function sampleSilhouettePoints(mask,landmarks) {
+  if(!mask||!landmarks||!mask.getAsFloat32Array) return [];
+  const w=mask.width,h=mask.height,data=mask.getAsFloat32Array();
+  if(!w||!h||!data||data.length<w*h) return [];
+  const p=i=>landmarks[i],ok=v=>v&&(v.visibility??1)>=0.35;
+  const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+  const sl=p(11),sr=p(12),hl=p(23),hr=p(24);
+  if(![sl,sr,hl,hr].every(ok)) return [];
+  const top=mid(sl,sr),bottom=mid(hl,hr),tw=Math.abs(sl.x-sr.x),out=[];
+  const band=(cx,y,half,tag)=>{
+    const row=Math.max(0,Math.min(h-1,Math.round(y*(h-1))));
+    const x0=Math.max(0,Math.floor((cx-half)*(w-1))),x1=Math.min(w-1,Math.ceil((cx+half)*(w-1)));
+    let first=-1,last=-1;
+    for(let x=x0;x<=x1;x++){if(data[row*w+x]>=0.5){if(first<0)first=x;last=x;}}
+    if(first<0||last<=first)return;
+    out.push({x:first/(w-1),y:row/(h-1),visibility:1,region:tag});
+    out.push({x:Math.round((first+last)/2)/(w-1),y:row/(h-1),visibility:1,region:tag});
+    out.push({x:last/(w-1),y:row/(h-1),visibility:1,region:tag});
+  };
+  for(let i=1;i<=12;i++){const t=i/13,y=top.y+(bottom.y-top.y)*t,cx=top.x+(bottom.x-top.x)*t;band(cx,y,Math.max(tw*0.42,0.025),"klatka");}
+  for(const [side,hi,ki,ai] of [["L",23,25,27],["P",24,26,28]]){
+    const hip=p(hi),knee=p(ki),ankle=p(ai);if(![hip,knee,ankle].every(ok))continue;
+    for(let i=1;i<=10;i++){const t=i/11,a=t<0.5?hip:knee,b=t<0.5?knee:ankle,u=t<0.5?t*2:(t-0.5)*2;band(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,Math.max(Math.abs(hl.x-hr.x)*0.1,0.012),"noga"+side);}
+  }
+  return out;
+}
+function drawPose(landmarks,hands=[],face=null,dense=[]) {
   const canvas=$("#pose-overlay"), video=$("#camera-preview");
   if(!canvas||!video.videoWidth) return;
   if(canvas.width!==video.videoWidth||canvas.height!==video.videoHeight) {
