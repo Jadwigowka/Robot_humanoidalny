@@ -26,6 +26,22 @@ Jeżeli repozytorium jest już sklonowane:
 git submodule update --init --recursive
 ```
 
+## Uruchomienie w Robot Studio
+
+1. Sklonuj repozytorium z submodułami lub zainicjalizuj submoduł:
+   ```bash
+   git submodule update --init --recursive
+   ```
+2. Zainstaluj Node.js 20 lub nowszy.
+3. W katalogu głównym projektu uruchom:
+   ```bash
+   python tools/build_pybricks_ide.py
+   ```
+4. Uruchom Robot Studio przez `python app.py` i wybierz **Programowanie Python**.
+5. Możesz też otworzyć IDE bezpośrednio pod adresem `http://127.0.0.1:8765/ide/`.
+
+Pierwsza kompilacja pobiera zależności Yarn i wymaga internetu. Kolejne uruchomienia korzystają z lokalnego katalogu `build` w submodule. Zmiany w tym katalogu nie są commitowane do repozytorium.
+
 ## Plan integracji
 
 1. Zbudować Pybricks Code jako osobny frontend IDE i uruchomić go lokalnie w środowisku Robot Studio.
@@ -35,6 +51,31 @@ git submodule update --init --recursive
 5. Rozszerzyć Blockly o bloki robota, wykorzystując istniejące legalnie dostępne komponenty i zachowując ich licencje.
 6. Umożliwić eksport Blockly do MicroPython i otwarcie wygenerowanego kodu w edytorze Python.
 7. Dodać testy dla generatora kodu, walidacji programu, adaptera i awaryjnego STOP.
+
+## Adapter wykonawczy Robot Studio
+
+Dodano endpoint `POST /api/ide/execute`. Przyjmuje on wyłącznie listę operacji JSON, a nie kod Python. Cały program jest walidowany przed wykonaniem pierwszego kroku. Obsługiwane operacje:
+
+- `{"type":"wait","seconds":1}` — pauza (maks. 5 s na krok, 10 s łącznie).
+- `{"type":"emotion","emotion":"radosc"}` — ustawienie emocji głowy.
+- `{"type":"gaze","offset":20}` — kierunek spojrzenia od -100 do 100.
+- `{"type":"motor_target","target":3,"motor":0,"angle":20}` — ograniczone pozycjonowanie barku lub łokcia (kanał 3/4, silnik 0/3, zakres ±25°).
+- `{"type":"stop"}` — awaryjne zatrzymanie wszystkich modułów.
+
+Przykładowe żądanie:
+
+```json
+{
+  "physical_approval": true,
+  "program": [
+    {"type": "emotion", "emotion": "radosc"},
+    {"type": "motor_target", "target": 3, "motor": 0, "angle": 15},
+    {"type": "stop"}
+  ]
+}
+```
+
+Pole `physical_approval` musi mieć wartość `true`, jeżeli program zawiera ruch silnika. To potwierdzenie musi pochodzić z jawnej akcji użytkownika w interfejsie; samo żądanie API nie powinno go ustawiać automatycznie. Runner nie wykonuje `exec`, importów, pętli ani dowolnego kodu Python. Przy błędzie próbuje wysłać STOP. Ten endpoint jest warstwą wykonawczą Robot Studio, a nie przechwyceniem przycisku Run w upstreamowym Pybricks Code.
 
 ## Ważne ograniczenia
 
@@ -46,4 +87,4 @@ git submodule update --init --recursive
 
 ## Stan
 
-Etap 1: podłączenie upstream jako submodułu i przygotowanie zasad integracji. Frontend Pybricks nie jest jeszcze osadzony w aplikacji, a programy nie są jeszcze wykonywane przez nowy adapter.
+Etap 2: dodano kompilację Pybricks Code, serwowanie pod ścieżką `/ide/` oraz osadzony widok w panelu Robot Studio. Kompilacja jest sprawdzana w GitHub Actions. Nadal nie ma adaptera do własnego protokołu wielohubowego humanoida; natywne połączenia Pybricks nie sterują tym robotem.

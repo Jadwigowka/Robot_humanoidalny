@@ -13,6 +13,7 @@ on:
       - feature/motion-skeleton-image-limits
       - feature/motion-preview-without-hub
       - fix/audit-bugs
+      - feature/robot-studio-pybricks-ide
   pull_request:
     branches:
       - master
@@ -52,3 +53,28 @@ jobs:
         run: python -m pytest -q tests/test_motion_tracking.py
       - name: Test visual programming blocks
         run: python -m pytest -q tests/test_visual_programming.py
+      - name: Test Pybricks IDE static integration
+        run: python -m pytest -q tests/test_ide_integration.py
+      - name: Test safe Robot Studio IDE runtime
+        run: python -m pytest -q tests/test_ide_runtime.py
+
+  pybricks-ide-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Pybricks IDE dependencies
+        working-directory: desktop_app/pybricks_ide
+        run: node .yarn/releases/yarn-3.3.0.cjs install --immutable
+      - name: Build Pybricks IDE for Robot Studio
+        working-directory: desktop_app/pybricks_ide
+        env:
+          PUBLIC_URL: /ide
+          REACT_APP_NAME: Robot Studio Python IDE
+        run: node .yarn/releases/yarn-3.3.0.cjs build
+      - name: Verify the embedded IDE bundle
+        run: test -s desktop_app/pybricks_ide/build/index.html

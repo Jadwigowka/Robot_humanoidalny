@@ -14,6 +14,8 @@ from ai.personality import PersonalityManager
 from desktop_app.visual_programming import simulate_program
 from desktop_app.skill_library import SkillLibrary
 from desktop_app.plugin_reviews import PluginReviews
+from desktop_app.ide_integration import get_ide_asset, ide_status
+from desktop_app.ide_runtime import execute_ide_program
 
 APP_DIR = Path(__file__).resolve().parent
 WEB_DIR = APP_DIR / "web"
@@ -60,6 +62,9 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         query = parse_qs(parsed.query)
         try:
+            if parsed.path == "/api/ide/status":
+                self._json(ide_status())
+                return
             if parsed.path == "/api/status":
                 self._json({
                     "application": "Robot Humanoidalny",
@@ -102,6 +107,9 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
             if parsed.path.startswith("/api/"):
                 self._json({"error": "Nie znaleziono endpointu."}, 404)
                 return
+            if parsed.path == "/ide" or parsed.path.startswith("/ide/"):
+                self._ide_static(parsed.path)
+                return
             self._static(parsed.path)
         except PluginError as error:
             self._json({"error": str(error)}, 400)
@@ -132,6 +140,11 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
                 result = self.skills.save(data.get("name", ""), data.get("steps"), data.get("description", ""))
             elif parsed.path == "/api/plugins/review":
                 result = self.reviews.rate(data.get("id", ""), data.get("rating"), data.get("review", ""))
+            elif parsed.path == "/api/ide/execute":
+                result = execute_ide_program(
+                    data.get("program"), self.robot,
+                    physical_approval=data.get("physical_approval", False)
+                )
             elif parsed.path == "/api/robot/connect":
                 result = self.robot.connect()
             elif parsed.path == "/api/robot/disconnect":
@@ -193,6 +206,51 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
             self._json({"ok": False, "error": str(error)}, 400)
         except Exception as error:
             self._json({"ok": False, "error": "Nieoczekiwany błąd: {}".format(error)}, 500)
+
+
+    def _ide_static(self, request_path):
+        try:
+            target = get_ide_asset(request_path)
+        except ValueError:
+            self.send_error(403)
+            return
+        if target is None:
+            content = (
+                "<!doctype html><html lang='pl'><meta charset='utf-8'>"
+                "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                "<title>Robot Studio IDE</title>"
+                "<body style='font:16px system-ui;max-width:760px;margin:10vh auto;padding:24px;"
+                "background:#10141d;color:#edf2fa'>"
+                "<h1>Pybricks Code nie został jeszcze zbudowany</h1>"
+                "<p>W katalogu głównym repozytorium wykonaj:</p>"
+                "<pre style='padding:16px;background:#1d2634;border-radius:8px;white-space:pre-wrap'>"
+                "git submodule update --init --recursive"
+                "\\npython tools/build_pybricks_ide.py</pre>"
+                "<p>Wymagany jest Node.js 20 lub nowszy oraz dostęp do internetu przy pierwszej kompilacji.</p>"
+                "<p>Po zbudowaniu odśwież tę stronę.</p></body></html>"
+            ).encode("utf-8")
+            self.send_response(503)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(content)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(content)
+            return
+        content = target.read_bytes()
+        content_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+        if content_type.startswith("text/") or content_type in (
+            "application/javascript", "application/json"
+        ):
+            content_type += "; charset=utf-8"
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(content)))
+        self.send_header(
+            "Cache-Control",
+            "no-cache" if target.name == "index.html" else "public, max-age=3600"
+        )
+        self.end_headers()
+        self.wfile.write(content)
 
     def _static(self, request_path):
         relative = "index.html" if request_path in ("", "/") else request_path.lstrip("/")
