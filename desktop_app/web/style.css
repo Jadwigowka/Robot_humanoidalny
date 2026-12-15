@@ -95,3 +95,9 @@ button:disabled{opacity:.55;cursor:not-allowed}
 /* Edytor blokowy i precyzyjniejsze śledzenie */
 .block-editor-toolbar{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:14px 0}.block-editor-toolbar label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:12px}.block-editor-toolbar input{width:120px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px}.blockly-workspace{width:100%;height:430px;min-height:320px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#151d29}.blocklySvg{border-radius:10px}.motion-settings .motion-slider{display:flex;align-items:center;gap:10px}.motion-settings .motion-slider input{width:180px}.motion-settings .motion-slider output{min-width:36px;color:var(--text);font-variant-numeric:tabular-nums}
 @media(max-width:720px){.blockly-workspace{height:360px}.block-editor-toolbar{align-items:stretch;flex-direction:column}.block-editor-toolbar input{width:100%}}
+
+/* Osadzony edytor Pybricks Code */
+.ide-notice{margin:12px 0 16px}
+.ide-frame-wrap{height:calc(100vh - 340px);min-height:620px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.ide-frame-wrap iframe{display:block;width:100%;height:100%;border:0;background:#fff}
+@media(max-width:720px){.ide-frame-wrap{height:calc(100vh - 390px);min-height:520px}}

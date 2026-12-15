@@ -11,7 +11,7 @@ const icons = {AI:"✧",Głos:"♫",Wizja:"◎",Robot:"⌘",Narzędzia:"⚙"};
 const titles = {
   dashboard:"Pulpit", ai:"Rozmowa AI", voice:"Głos i języki",
   vision:"Kamera i wizja", memory:"Pamięć robota", behaviors:"Zachowania AI", marketplace:"Marketplace",
-  manual:"Sterowanie ręczne", plugins:"Moje pluginy", about:"Informacje"
+  manual:"Sterowanie ręczne", ide:"Programowanie Python", plugins:"Moje pluginy", about:"Informacje"
 };
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char =>
@@ -46,8 +46,22 @@ function switchView(name) {
   if(name==="voice") loadAIStatus();
   if(name==="memory") loadMemory();
   if(name==="behaviors") loadBehaviors();
+  if(name==="ide") loadIDEStatus();
 }
-async function loadRobotStatus() {
+
+async function loadIDEStatus() {
+  const statusNode=$("#ide-status");
+  if(!statusNode) return;
+  try {
+    const status=await api("/api/ide/status");
+    statusNode.textContent=status.available
+      ? "IDE zbudowane i dostępne lokalnie. Wersja źródłowa: "+status.upstream_commit.slice(0,12)+"."
+      : "IDE nie jest jeszcze zbudowane. Wykonaj: python tools/build_pybricks_ide.py";
+  } catch(error) {
+    statusNode.textContent="Nie można sprawdzić stanu IDE: "+error.message;
+  }
+}
+\nasync function loadRobotStatus() {
   try {
     const status=await api("/api/robot/status");
     $("#robot-status").textContent=status.connected?"Połączono z hubem":"Robot niepołączony";

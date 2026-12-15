@@ -16,6 +16,7 @@
       <button class="nav" data-view="ai"><span>✧</span> Rozmowa AI</button>
       <button class="nav" data-view="voice"><span>♫</span> Głos i języki</button>
       <button class="nav" data-view="vision"><span>◎</span> Kamera i wizja</button>
+      <button class="nav" data-view="ide"><span>⌨</span> Programowanie Python</button>
       <button class="nav" data-view="memory"><span>▤</span> Pamięć robota</button>
       <button class="nav" data-view="marketplace"><span>▦</span> Marketplace <i class="nav-count" id="market-count">0</i></button>
       <button class="nav" data-view="manual"><span>⌁</span> Sterowanie ręczne</button>
@@ -38,6 +39,23 @@
         <div id="featured" class="plugin-grid"></div>
         <div class="notice"><strong>Informacja o tej wersji</strong><p>Marketplace pobiera pluginy z GitHuba i uruchamia zatwierdzony kod w osobnym procesie Pythona. Zaufanie do kodu zatwierdzasz oddzielnie od zwykłego włączenia pluginu.</p></div>
       </section>
+      <section id="view-ide" class="view hidden">
+        <div class="section-heading">
+          <div><span class="eyebrow">PYTHON DEVELOPMENT</span><h2>Python IDE — Pybricks Code</h2>
+            <p class="muted">Edytor oparty na oficjalnym Pybricks Code, uruchamiany lokalnie w Robot Studio.</p>
+          </div>
+          <a class="action secondary" href="/ide/" target="_blank" rel="noopener">Otwórz osobno</a>
+        </div>
+        <div class="notice ide-notice"><strong>Ważne — obsługa robota humanoidalnego</strong>
+          <p>To jest oryginalne środowisko Pybricks. Jego natywne połączenie USB/Bluetooth obsługuje kompatybilne huby Pybricks, ale nie jest jeszcze połączone z wielohubowym sterownikiem tego humanoida. Nie uruchamiaj przez nie programu na fizycznym robocie humanoidalnym. Adapter Robot Studio zostanie dodany w kolejnym etapie.</p>
+        </div>
+        <p id="ide-status" class="muted" role="status">Sprawdzanie kompilacji IDE…</p>
+        <div class="ide-frame-wrap">
+          <iframe id="pybricks-ide" src="/ide/" title="Edytor Pybricks Code"
+            allow="usb; bluetooth; serial; hid" loading="lazy"></iframe>
+        </div>
+      </section>
+
       <section id="view-ai" class="view hidden">
         <div class="section-heading"><div><span class="eyebrow">CONVERSATIONAL AI</span><h2>Rozmowa z robotem</h2><p class="muted">Wiadomości korzystają z wybranego providera i lokalnej pamięci rozmów.</p></div></div>
         <div class="ai-settings"><label>Provider <select id="ai-provider"><option value="gemini">Gemini</option><option value="groq">Groq</option><option value="deepseek">DeepSeek</option><option value="openrouter">OpenRouter</option></select></label><label class="inline-check"><input id="ai-fallback" type="checkbox" checked> Automatyczny fallback</label></div>

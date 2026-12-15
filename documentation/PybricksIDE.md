@@ -26,6 +26,22 @@ Jeżeli repozytorium jest już sklonowane:
 git submodule update --init --recursive
 ```
 
+## Uruchomienie w Robot Studio
+
+1. Sklonuj repozytorium z submodułami lub zainicjalizuj submoduł:
+   ```bash
+   git submodule update --init --recursive
+   ```
+2. Zainstaluj Node.js 20 lub nowszy.
+3. W katalogu głównym projektu uruchom:
+   ```bash
+   python tools/build_pybricks_ide.py
+   ```
+4. Uruchom Robot Studio przez `python app.py` i wybierz **Programowanie Python**.
+5. Możesz też otworzyć IDE bezpośrednio pod adresem `http://127.0.0.1:8765/ide/`.
+
+Pierwsza kompilacja pobiera zależności Yarn i wymaga internetu. Kolejne uruchomienia korzystają z lokalnego katalogu `build` w submodule. Zmiany w tym katalogu nie są commitowane do repozytorium.
+
 ## Plan integracji
 
 1. Zbudować Pybricks Code jako osobny frontend IDE i uruchomić go lokalnie w środowisku Robot Studio.
@@ -46,4 +62,4 @@ git submodule update --init --recursive
 
 ## Stan
 
-Etap 1: podłączenie upstream jako submodułu i przygotowanie zasad integracji. Frontend Pybricks nie jest jeszcze osadzony w aplikacji, a programy nie są jeszcze wykonywane przez nowy adapter.
+Etap 2: dodano kompilację Pybricks Code, serwowanie pod ścieżką `/ide/` oraz osadzony widok w panelu Robot Studio. Kompilacja jest sprawdzana w GitHub Actions. Nadal nie ma adaptera do własnego protokołu wielohubowego humanoida; natywne połączenia Pybricks nie sterują tym robotem.
