@@ -49,18 +49,65 @@ function switchView(name) {
   if(name==="ide") loadIDEStatus();
 }
 
+async function loadIDEFrame() {
+  const frame=$("#pybricks-ide");
+  if(!frame || frame.dataset.loading==="true") return;
+  frame.dataset.loading="true";
+  $("#ide-load-state").textContent="Ładowanie…";
+  $("#ide-loading").classList.remove("hidden");
+  frame.src=frame.dataset.src || "/ide/";
+}
+
 async function loadIDEStatus() {
   const statusNode=$("#ide-status");
   if(!statusNode) return;
   try {
     const status=await api("/api/ide/status");
-    statusNode.textContent=status.available
-      ? "IDE zbudowane i dostępne lokalnie. Wersja źródłowa: "+status.upstream_commit.slice(0,12)+"."
-      : "IDE nie jest jeszcze zbudowane. Wykonaj: python tools/build_pybricks_ide.py";
+    if(status.available) {
+      statusNode.textContent="Pybricks Code zbudowany lokalnie · upstream "+status.upstream_commit.slice(0,12);
+      loadIDEFrame();
+    } else {
+      statusNode.textContent="Brak skompilowanego IDE. W katalogu projektu uruchom: python3 tools/build_pybricks_ide.py";
+      $("#ide-load-state").textContent="Brak kompilacji";
+      $("#ide-loading").textContent="Pybricks Code nie został zbudowany. Wykonaj instrukcję powyżej, a następnie odśwież IDE.";
+    }
   } catch(error) {
     statusNode.textContent="Nie można sprawdzić stanu IDE: "+error.message;
+    $("#ide-load-state").textContent="Błąd połączenia";
   }
 }
+
+$("#pybricks-ide")?.addEventListener("load",()=>{
+  const frame=$("#pybricks-ide");
+  if(frame.dataset.loading!=="true") return;
+  $("#ide-loading").classList.add("hidden");
+  $("#ide-load-state").textContent="Widok IDE załadowany";
+});
+
+$("#ide-reload")?.addEventListener("click",async()=>{
+  try {
+    const status=await api("/api/ide/status");
+    if(!status.available) throw new Error("Najpierw zbuduj Pybricks Code.");
+    const frame=$("#pybricks-ide");
+    frame.dataset.loading="true";
+    $("#ide-loading").classList.remove("hidden");
+    $("#ide-loading").textContent="Ponowne ładowanie IDE…";
+    $("#ide-load-state").textContent="Odświeżanie…";
+    frame.src=(frame.dataset.src || "/ide/")+"?refresh="+Date.now();
+  } catch(error) {
+    toast(error.message);
+  }
+});
+
+$("#ide-fullscreen")?.addEventListener("click",async()=>{
+  const panel=$("#ide-frame-wrap");
+  try {
+    if(document.fullscreenElement) await document.exitFullscreen();
+    else await panel.requestFullscreen();
+  } catch(error) {
+    toast("Nie można włączyć pełnego ekranu: "+error.message);
+  }
+});
 
 async function loadRobotStatus() {
   try {
