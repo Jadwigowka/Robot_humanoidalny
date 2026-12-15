@@ -317,8 +317,9 @@ function poseAngle(a,b,c) {
   const cosine=Math.max(-1,Math.min(1,(first[0]*second[0]+first[1]*second[1])/(lengthA*lengthB)));
   return Math.acos(cosine)*180/Math.PI;
 }
-function mapPoseAngle(value,min,max) {
-  const ratio=Math.max(0,Math.min(1,value/180));
+function mapPoseAngle(value,min,max,invert=false) {
+  let ratio=Math.max(0,Math.min(1,value/180));
+  if(invert) ratio=1-ratio;
   return Math.round(min+ratio*(max-min));
 }
 function drawPose(landmarks) {
@@ -358,9 +359,10 @@ function buildPoseCommands(landmarks) {
     const shoulderAngle=poseAngle(points[3],points[0],points[1]);
     const elbowAngle=poseAngle(points[0],points[1],points[2]);
     if(shoulderAngle===null||elbowAngle===null) continue;
+    const invert=$(side.name==="lewe"?"#motion-invert-left":"#motion-invert-right").checked;
     commands.push(
-      {target:side.channel,motor:0,angle:mapPoseAngle(shoulderAngle,min,max)},
-      {target:side.channel,motor:3,angle:mapPoseAngle(elbowAngle,min,max)}
+      {target:side.channel,motor:0,angle:mapPoseAngle(shoulderAngle,min,max,invert)},
+      {target:side.channel,motor:3,angle:mapPoseAngle(elbowAngle,min,max,invert)}
     );
   }
   return commands;
