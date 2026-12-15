@@ -10,8 +10,9 @@ const state = {
 const icons = {AI:"✧",Głos:"♫",Wizja:"◎",Robot:"⌘",Narzędzia:"⚙"};
 const titles = {
   dashboard:"Pulpit", ai:"Rozmowa AI", voice:"Głos i języki",
-  vision:"Kamera i wizja", memory:"Pamięć robota", behaviors:"Zachowania AI", marketplace:"Marketplace",
-  manual:"Sterowanie ręczne", ide:"Programowanie Python", plugins:"Moje pluginy", about:"Informacje"
+  vision:"Kamera i wizja", memory:"Pamięć robota", emotions:"Emocje i mimika",
+  behaviors:"Zachowania AI", marketplace:"Marketplace", manual:"Sterowanie ręczne",
+  ide:"Programowanie", plugins:"Moje pluginy", about:"Informacje"
 };
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char =>
@@ -40,13 +41,41 @@ function switchView(name) {
   document.querySelectorAll(".nav").forEach(node=>node.classList.toggle("active",node.dataset.view===name));
   $("#page-title").textContent=titles[name] || name;
   if(name==="plugins") loadInstalled();
-  if(name==="manual") loadRobotStatus();
+  if(name==="manual" || name==="emotions") loadRobotStatus();
   if(name==="marketplace") loadMarketplace();
   if(name==="ai") loadAIStatus();
   if(name==="voice") loadAIStatus();
   if(name==="memory") loadMemory();
   if(name==="behaviors") loadBehaviors();
-  if(name==="ide") loadIDEStatus();
+  if(name==="ide") switchProgramTab("blocks");
+}
+
+function switchProgramTab(name) {
+  const selected = name === "pybricks" ? "pybricks" : "blocks";
+  document.querySelectorAll("[data-program-tab]").forEach(button => {
+    const active = button.dataset.programTab === selected;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-selected", String(active));
+    button.tabIndex = active ? 0 : -1;
+  });
+  $("#program-panel-blocks")?.classList.toggle("hidden", selected !== "blocks");
+  $("#program-panel-pybricks")?.classList.toggle("hidden", selected !== "pybricks");
+  if (selected === "blocks") {
+    requestAnimationFrame(() => window.RobotBlocks?.resize());
+    updatePythonPreview();
+  } else {
+    loadIDEStatus();
+  }
+}
+
+function updatePythonPreview() {
+  const preview = $("#python-preview");
+  if (!preview || !window.RobotBlocks) return;
+  try {
+    preview.textContent = window.RobotBlocks.toPython();
+  } catch (error) {
+    preview.textContent = "Nie można wygenerować kodu: " + error.message;
+  }
 }
 
 async function loadIDEFrame() {
@@ -112,7 +141,9 @@ $("#ide-fullscreen")?.addEventListener("click",async()=>{
 async function loadRobotStatus() {
   try {
     const status=await api("/api/robot/status");
-    $("#robot-status").textContent=status.connected?"Połączono z hubem":"Robot niepołączony";
+    const label=status.connected?"Połączono z hubem":"Robot niepołączony";
+    if($("#robot-status")) $("#robot-status").textContent=label;
+    if($("#emotion-robot-status")) $("#emotion-robot-status").textContent=label;
   } catch(error) { $("#robot-status").textContent=error.message; }
 }
 async function sendMotor(target,motor,speed) {
@@ -195,6 +226,8 @@ async function refresh() {
   $("#stat-market").textContent=status.marketplace_count;
 }
 document.addEventListener("click",async event=>{
+  const programTab=event.target.closest("[data-program-tab]");
+  if(programTab) return switchProgramTab(programTab.dataset.programTab);
   const nav=event.target.closest("[data-view]");
   if(nav) return switchView(nav.dataset.view);
   const go=event.target.closest("[data-go]");
@@ -221,7 +254,14 @@ document.addEventListener("click",async event=>{
     const emotion=event.target.closest("[data-emotion]");
     if(emotion) {
       await post("/api/robot/emotion",{emotion:emotion.dataset.emotion});
-      toast("Wysłano emocję: "+emotion.dataset.emotion); return;
+      document.querySelectorAll(".emotion-tile").forEach(tile => {
+        const active = tile === emotion;
+        tile.classList.toggle("selected", active);
+        tile.setAttribute("aria-pressed", String(active));
+      });
+      const label=emotion.dataset.label || emotion.textContent.trim();
+      if($("#emotion-current")) $("#emotion-current").textContent="Wybrana emocja: "+label;
+      toast("Wysłano emocję: "+label); return;
     }
     if(event.target.closest("#gaze-send")) {
       await post("/api/robot/gaze",{offset:Number($("#gaze-control").value)});
@@ -683,8 +723,43 @@ $("#memory-reset").addEventListener("click",async()=>{
 });
 $("#personality-save").addEventListener("click", async () => { try { await post("/api/personality/profile", {profile:$("#personality-profile").value}); toast("Zapisano osobowość AI."); } catch(error) { toast(error.message); } });
 $("#proactive-save").addEventListener("click", async () => { try { await post("/api/personality/proactive", {enabled:$("#proactive-enabled").checked}); toast("Zapisano ustawienie."); } catch(error) { toast(error.message); } });
-$("#visual-run").addEventListener("click", async () => { try { const program=window.RobotBlocks?.toProgram()||JSON.parse($("#visual-program").value); $("#visual-program").value=JSON.stringify(program,null,2); const result=await post("/api/visual-programming/simulate", {program,distance_cm:Number($("#visual-distance").value)}); $("#visual-output").textContent=JSON.stringify(result.result,null,2); } catch(error) { $("#visual-output").textContent="Błąd: "+error.message; } });
-$("#visual-reset").addEventListener("click",()=>window.RobotBlocks?.reset());
+$("#visual-run")?.addEventListener("click", async () => {
+  try {
+    const program=window.RobotBlocks?.toProgram()||JSON.parse($("#visual-program").value);
+    const distance=Number($("#visual-distance").value);
+    if(!Number.isFinite(distance)||distance<0||distance>500) throw new Error("Odległość testowa musi mieścić się w zakresie 0–500 cm.");
+    const result=await post("/api/visual-programming/simulate",{program,distance_cm:distance});
+    $("#visual-output").textContent=JSON.stringify(result.result,null,2);
+    updatePythonPreview();
+  } catch(error) {
+    $("#visual-output").textContent="Błąd: "+error.message;
+  }
+});
+$("#visual-reset")?.addEventListener("click",()=>{
+  window.RobotBlocks?.reset();
+  updatePythonPreview();
+});
+$("#python-generate")?.addEventListener("click",updatePythonPreview);
+$("#python-copy")?.addEventListener("click",async()=>{
+  try {
+    const code=window.RobotBlocks.toPython();
+    await navigator.clipboard.writeText(code);
+    toast("Skopiowano kod Python.");
+  } catch(error) { toast("Nie udało się skopiować kodu: "+error.message); }
+});
+$("#python-download")?.addEventListener("click",()=>{
+  try {
+    const code=window.RobotBlocks.toPython();
+    const blob=new Blob([code],{type:"text/x-python;charset=utf-8"});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url; link.download="robot_studio_program.py"; link.click();
+    URL.revokeObjectURL(url);
+  } catch(error) { toast("Nie udało się wygenerować pliku: "+error.message); }
+});
+$("#gaze-control")?.addEventListener("input",event=>{
+  if($("#gaze-value")) $("#gaze-value").textContent=event.target.value;
+});
 $("#skill-save").addEventListener("click", async () => { try { const steps=JSON.parse($("#skill-steps").value); await post("/api/skills/save", {name:$("#skill-name").value,description:$("#skill-description").value,steps}); toast("Zapisano demonstrację. Nie jest wykonywalna."); await loadBehaviors(); } catch(error) { toast(error.message); } });
 let searchTimer;
 $("#search").addEventListener("input",()=>{
