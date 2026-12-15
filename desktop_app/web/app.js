@@ -375,6 +375,7 @@ async function stopMotionTracking(sendStop=true,message="Motion Tracking zatrzym
   if(state.motionTask) {
     try { state.motionTask.close(); } catch {}
     state.motionTask=null;
+    state.poseModule=null;
   }
   const canvas=$("#pose-overlay");
   if(canvas) canvas.getContext("2d")?.clearRect(0,0,canvas.width,canvas.height);
@@ -465,7 +466,7 @@ $("#motion-start").addEventListener("click",async()=>{
     $("#motion-start").disabled=false;
     $("#motion-status").textContent="Nie udało się uruchomić śledzenia: "+error.message;
     toast(error.message);
-    if(state.motionTask) { try { state.motionTask.close(); } catch {} state.motionTask=null; }
+    if(state.motionTask) { try { state.motionTask.close(); } catch {} state.motionTask=null; state.poseModule=null; }
   }
 });
 $("#motion-stop").addEventListener("click",()=>stopMotionTracking(true));
