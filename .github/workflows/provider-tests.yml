@@ -11,6 +11,7 @@ on:
       - feature/plugin-code-runtime
       - feature/robot-studio-ai-expansion
       - feature/motion-skeleton-image-limits
+      - feature/motion-preview-without-hub
       - fix/audit-bugs
   pull_request:
     branches:

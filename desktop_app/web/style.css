@@ -85,3 +85,8 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .pose-detection-status.detected{color:#9ce7c2;border-color:#326b54;background:#14291f}
 .pose-detection-status.detected:before{background:#73d6ad;box-shadow:0 0 10px #73d6ad}
 .camera-stage canvas{display:block}
+
+
+/* Motion Tracking: rozdzielenie podglądu od sterowania sprzętem */
+.motion-panel .motion-consent{display:flex;align-items:flex-start;gap:10px;margin:12px 0}
+.motion-panel .motion-consent input{margin-top:3px;flex:0 0 auto}

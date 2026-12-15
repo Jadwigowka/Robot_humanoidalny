@@ -66,8 +66,9 @@
         </div>
         <section class="motion-panel">
           <div class="section-heading"><div><span class="eyebrow">LIVE POSE CONTROL</span><h2>Motion Tracking — naśladowanie ruchów</h2><p class="muted">Śledzi oba ramiona i steruje barkami oraz łokciami robota.</p></div></div>
-          <div class="notice"><strong>Ważne — ruch fizycznego robota</strong><p>Przed uruchomieniem ustaw robota w bezpiecznej pozycji. Pozycja silników ramion jest zerowana przy starcie ich hubów. Zakres ruchu jest ograniczony do ±90°, a domyślne cele do ±35°. Upewnij się, że nic nie blokuje ramion.</p></div>
-          <label class="motion-consent"><input id="motion-consent" type="checkbox"> Rozumiem, że robot zacznie poruszać ramionami.</label>
+          <div class="notice"><strong>Dwa tryby pracy</strong><p><b>Podgląd szkieletu:</b> działa bez połączenia z hubem i nie wysyła żadnych komend do silników. <b>Sterowanie robotem:</b> wymaga połączenia z hubem i osobnego potwierdzenia zgody. Przed ruchem fizycznym ustaw robota w bezpiecznej pozycji; zakres celów to domyślnie ±35° (maksymalnie ±90°).</p></div>
+          <label class="motion-consent"><input id="motion-enable-robot" type="checkbox"> Włącz sterowanie fizycznym robotem (opcjonalne)</label>
+          <label class="motion-consent"><input id="motion-consent" type="checkbox"> Potwierdzam zgodę na ruch silników (wymagane tylko przy sterowaniu)</label>
           <div class="motion-settings">
             <label>Minimalny kąt silnika <input id="motion-min-angle" type="number" min="-90" max="0" value="-35"></label>
             <label>Maksymalny kąt silnika <input id="motion-max-angle" type="number" min="0" max="90" value="35"></label>
@@ -76,9 +77,9 @@
             <label class="inline-check"><input id="motion-invert-left" type="checkbox"> Odwróć lewe ramię</label>
             <label class="inline-check"><input id="motion-invert-right" type="checkbox"> Odwróć prawe ramię</label>
           </div>
-          <div class="camera-actions"><button class="action" id="motion-start">Uruchom Motion Tracking</button><button class="action danger" id="motion-stop" disabled>Zatrzymaj ruch</button></div>
-          <div id="motion-status" class="vision-result">Śledzenie wyłączone. Najpierw włącz kamerę i połącz robota z hubem.</div>
-          <p class="muted motion-note">Model MediaPipe jest pobierany z CDN przy pierwszym uruchomieniu. Obraz z kamery jest przetwarzany w przeglądarce; do robota trafiają wyłącznie kąty stawów. W tej wersji obsługiwane są barki i łokcie, nie nadgarstki, nogi ani chód.</p>
+          <div class="camera-actions"><button class="action" id="motion-start">Uruchom podgląd szkieletu</button><button class="action danger" id="motion-stop" disabled>Zatrzymaj śledzenie</button></div>
+          <div id="motion-status" class="vision-result">Śledzenie wyłączone. Włącz kamerę; podgląd szkieletu nie wymaga huba.</div>
+          <p class="muted motion-note">Model MediaPipe jest pobierany z CDN przy pierwszym uruchomieniu. Obraz z kamery jest przetwarzany lokalnie w przeglądarce. W trybie podglądu nie jest wymagany hub i nie są wysyłane komendy do robota; kąty stawów są wysyłane dopiero po włączeniu sterowania fizycznego. W tej wersji obsługiwane są barki i łokcie, nie nadgarstki, nogi ani chód.</p>
         </section>
         <div class="notice"><strong>Prywatność</strong><p>Podgląd jest pobierany przez przeglądarkę. Dopiero po naciśnięciu „Przeanalizuj obraz” pojedyncza klatka zostaje wysłana do skonfigurowanego Gemini Vision. Motion Tracking przetwarza obraz lokalnie w przeglądarce.</p></div>
       </section>
