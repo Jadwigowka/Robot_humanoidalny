@@ -4,7 +4,7 @@ const state = {
   cameraStream: null, cameraBusy: false,
   motionTask: null, motionFrame: null, motionActive: false,
   motionBusy: false, motionLastSent: {}, motionLastSentAt: 0,
-  motionLastPoseAt: 0, poseModule: null
+  motionLastPoseAt: 0, poseModule: null, motionControlEnabled: false
 };
 const icons = {AI:"✧",Głos:"♫",Wizja:"◎",Robot:"⌘",Narzędzia:"⚙"};
 const titles = {
@@ -403,7 +403,9 @@ function buildPoseCommands(landmarks) {
 }
 async function stopMotionTracking(sendStop=true,message="Motion Tracking zatrzymany.") {
   const wasActive=state.motionActive;
+  const shouldStopRobot=wasActive&&sendStop&&state.motionControlEnabled;
   state.motionActive=false;
+  state.motionControlEnabled=false;
   if(state.motionFrame!==null) cancelAnimationFrame(state.motionFrame);
   state.motionFrame=null;
   if(state.motionTask) {
@@ -416,7 +418,7 @@ async function stopMotionTracking(sendStop=true,message="Motion Tracking zatrzym
   $("#motion-start").disabled=false;
   $("#motion-stop").disabled=true;
   $("#motion-status").textContent=message;
-  if(wasActive&&sendStop) {
+  if(shouldStopRobot) {
     try { await post("/api/robot/stop",{}); }
     catch(error) { $("#motion-status").textContent+=" STOP: "+error.message; }
   }
@@ -441,7 +443,11 @@ async function motionTrackingFrame() {
       poseStatus.classList.remove("detected");
     }
     if(Date.now()-state.motionLastPoseAt>1000) {
-      await stopMotionTracking(true,"Nie wykryto sylwetki przez ponad sekundę. Silniki zatrzymane.");
+      const message=state.motionControlEnabled
+        ?"Nie wykryto sylwetki przez ponad sekundę. Silniki zatrzymane."
+        :"Nie wykryto sylwetki. Podgląd nadal szuka osoby.";
+      if(state.motionControlEnabled) await stopMotionTracking(true,message);
+      else $("#motion-status").textContent=message;
     } else {
       $("#motion-status").textContent="Szukam sylwetki…";
     }
@@ -449,7 +455,7 @@ async function motionTrackingFrame() {
   }
   state.motionLastPoseAt=Date.now();
   drawPose(landmarks);
-  if(state.motionBusy||Date.now()-state.motionLastSentAt<220) return;
+  if(!state.motionControlEnabled||state.motionBusy||Date.now()-state.motionLastSentAt<220) return;
   let commands;
   try { commands=buildPoseCommands(landmarks); }
   catch(error) {
@@ -466,7 +472,7 @@ async function motionTrackingFrame() {
   try {
     await post("/api/robot/motion/pose",{commands});
     for(const item of commands) state.motionLastSent[item.target+":"+item.motor]=item.angle;
-    $("#motion-status").textContent="Śledzę ruch. Sterowanie barkami i łokciami aktywne.";
+    $("#motion-status").textContent="Sylwetka śledzona. Sterowanie barkami i łokciami aktywne.";
   } catch(error) {
     await stopMotionTracking(true,"Sterowanie przerwane: "+error.message);
   } finally { state.motionBusy=false; }
@@ -477,7 +483,8 @@ $("#motion-start").addEventListener("click",async()=>{
     toast("Najpierw włącz kamerę i poczekaj na obraz.");
     return;
   }
-  if(!$("#motion-consent").checked) {
+  const controlEnabled=$("#motion-enable-robot").checked;
+  if(controlEnabled&&!$("#motion-consent").checked) {
     toast("Potwierdź zgodę na fizyczny ruch robota.");
     return;
   }
@@ -487,19 +494,26 @@ $("#motion-start").addEventListener("click",async()=>{
     return;
   }
   $("#motion-start").disabled=true;
-  $("#motion-status").textContent="Sprawdzam połączenie z robotem…";
+  $("#motion-status").textContent=controlEnabled
+    ?"Sprawdzam połączenie z robotem…"
+    :"Uruchamiam lokalny podgląd szkieletu — hub nie jest wymagany…";
   try {
-    const robot=await api("/api/robot/status");
-    if(!robot.connected) throw new Error("Najpierw połącz robota z hubem w panelu Sterowanie ręczne.");
+    if(controlEnabled) {
+      const robot=await api("/api/robot/status");
+      if(!robot.connected) throw new Error("Aby sterować silnikami, najpierw połącz robota z hubem w panelu Sterowanie ręczne.");
+    }
     $("#motion-status").textContent="Ładowanie modelu pozy (wymaga internetu przy pierwszym uruchomieniu)…";
     state.motionTask=await loadPoseModel();
+    state.motionControlEnabled=controlEnabled;
     state.motionLastSent={};
     state.motionLastSentAt=0;
     state.motionLastPoseAt=Date.now();
     state.motionLastVideoTime=-1;
     state.motionActive=true;
     $("#motion-stop").disabled=false;
-    $("#motion-status").textContent="Model gotowy. Pokaż górną część ciała kamerze.";
+    $("#motion-status").textContent=controlEnabled
+      ?"Model gotowy. Śledzę sylwetkę i steruję ramionami robota."
+      :"Podgląd aktywny — szkielet jest rysowany lokalnie. Hub nie jest potrzebny.";
     state.motionFrame=requestAnimationFrame(motionTrackingFrame);
   } catch(error) {
     $("#motion-start").disabled=false;
