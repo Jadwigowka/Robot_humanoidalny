@@ -50,3 +50,17 @@
 button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:900px){.shell{grid-template-columns:1fr}.sidebar{min-height:auto;padding:14px}.sidebar-bottom{margin-top:15px}.settings-grid{grid-template-columns:1fr}}
 @media(max-width:600px){.chat-form{flex-direction:column}.chat-message{max-width:100%}.motor-grid{grid-template-columns:1fr}.topbar{align-items:flex-start}}
+
+
+/* Runtime pluginów */
+.plugin-runtime-card{display:grid;grid-template-columns:52px minmax(180px,1fr) auto;align-items:start}
+.plugin-runtime-card .plugin-info{min-width:0}
+.plugin-controls{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.plugin-runner{grid-column:2/-1;display:grid;grid-template-columns:minmax(110px,.4fr) minmax(180px,1fr) auto;gap:10px;align-items:end;width:100%;padding-top:12px;border-top:1px solid var(--line)}
+.plugin-runner label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:11px}
+.plugin-runner input,.plugin-runner textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:7px;color:var(--text);padding:8px;font:12px ui-monospace,monospace;min-width:0}
+.plugin-output{grid-column:1/-1;white-space:pre-wrap;overflow-wrap:anywhere;max-height:230px;overflow:auto;background:#0d121a;border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;color:#b9d8c6;font:12px/1.5 ui-monospace,monospace}
+.plugin-security{margin:14px 0 18px}
+.action.warning{background:#47351e;border-color:#81602d;color:#ffe0a6}
+.runtime-state{font-size:11px!important;color:var(--orange)!important}
+@media(max-width:900px){.plugin-runtime-card{grid-template-columns:44px 1fr}.plugin-controls,.plugin-runner{grid-column:1/-1;justify-content:flex-start}.plugin-runner{grid-template-columns:1fr}}
