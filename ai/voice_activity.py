@@ -1,6 +1,7 @@
 """Prosty VAD dla próbek PCM i sygnał przerwania syntezy mowy."""
 import audioop
 import threading
+import time
 import wave
 from io import BytesIO
 
