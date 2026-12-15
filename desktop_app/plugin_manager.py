@@ -134,6 +134,7 @@ class PluginManager:
             item = dict(manifest)
             item["enabled"] = bool(settings.get("enabled", False))
             item["granted_permissions"] = list(settings.get("granted_permissions", []))
+            item["execution_approved"] = bool(settings.get("execution_approved", False))
             results.append(item)
         return results
 
