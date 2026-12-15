@@ -10,6 +10,7 @@ on:
       - feature/robot-studio-unified-app
       - feature/plugin-code-runtime
       - feature/robot-studio-ai-expansion
+      - feature/motion-skeleton-image-limits
       - fix/audit-bugs
   pull_request:
     branches:
