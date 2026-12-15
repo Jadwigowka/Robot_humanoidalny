@@ -8,7 +8,7 @@ from desktop_app.ai_control import AIControl
 
 class FakeBridge:
     def analyze_image(self, image_data, prompt):
-        assert image_data.startswith(b"\\xff\\xd8")
+        assert image_data.startswith(b"\xff\xd8")
         return "Rozpoznano obraz."
 
 
@@ -21,7 +21,7 @@ def make_control():
 
 def test_vision_accepts_jpeg_and_returns_analysis():
     control = make_control()
-    encoded = base64.b64encode(b"\\xff\\xd8fake-jpeg").decode("ascii")
+    encoded = base64.b64encode(b"\xff\xd8fake-jpeg").decode("ascii")
 
     result = asyncio.run(control._vision(encoded, "Co widzisz?"))
 
@@ -45,7 +45,7 @@ def test_vision_rejects_unknown_image_format():
 
 def test_vision_rejects_image_over_limit():
     control = make_control()
-    encoded = base64.b64encode(b"\\xff\\xd8" + b"x" * (5 * 1024 * 1024)).decode("ascii")
+    encoded = base64.b64encode(b"\xff\xd8" + b"x" * (5 * 1024 * 1024)).decode("ascii")
 
     with pytest.raises(ValueError, match="5 MB"):
         asyncio.run(control._vision(encoded, "Opis"))
