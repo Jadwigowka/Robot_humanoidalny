@@ -12,6 +12,7 @@ from ai.provider_manager import ProviderManager
 from robot_simulator import RobotSimulator
 from ai.text_to_speech import TTS
 from ai.robot_memory import RobotMemory
+from ai.personality import PersonalityManager
 
 
 FLASH_MODEL = "gemini-3.8-flash"
@@ -26,6 +27,7 @@ simulation_mode = False
 tts_enabled = True
 last_conversation_language = "pl"
 memory = RobotMemory()
+personality = PersonalityManager()
 
 EMOTION_CODES = {
     "NEUTRAL": None,
@@ -369,7 +371,7 @@ async def chat(message, audio_data=None):
     async with chat_lock:
         facts = memory.get_facts(limit=30)
         context = "\n".join(f"- {category}: {content}" for category, content in facts)
-        system_instruction = CHAT_INSTRUCTIONS
+        system_instruction = CHAT_INSTRUCTIONS + "\n\nSTYL ROZMOWY:\n" + personality.prompt()
         if context:
             system_instruction += (
                 "\n\nLOKALNA PAMIĘĆ ROBOTA (fakty zapisane przez użytkownika):\n"
