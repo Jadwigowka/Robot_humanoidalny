@@ -39,6 +39,49 @@ class RobotControl:
     def motor(self, target, motor, speed):
         return self._run(self._motor(target, motor, speed), timeout=12)
 
+    async def _motor_target(self, target, motor, angle):
+        if not self.bridge or not self.bridge.client or not self.bridge.client.is_connected:
+            raise ConnectionError("Najpierw połącz się z głównym hubem.")
+        return await self.bridge.send_motor_target(target, motor, angle)
+
+    def motor_target(self, target, motor, angle):
+        return self._run(self._motor_target(target, motor, angle), timeout=12)
+
+    async def _motion_pose(self, commands):
+        from ai.motion_tracking import validate_joint_target
+
+        if not isinstance(commands, list) or not 1 <= len(commands) <= 4:
+            raise ValueError("Poza musi zawierać od 1 do 4 komend silników.")
+        validated = [
+            validate_joint_target(item.get("target"), item.get("motor"), item.get("angle"))
+            for item in commands
+            if isinstance(item, dict)
+        ]
+        if len(validated) != len(commands):
+            raise ValueError("Każda komenda pozy musi być obiektem.")
+        keys = [(item["target"], item["motor"]) for item in validated]
+        if len(keys) != len(set(keys)):
+            raise ValueError("Poza zawiera powtórzone silniki.")
+        if not self.bridge or not self.bridge.client or not self.bridge.client.is_connected:
+            raise ConnectionError("Najpierw połącz się z głównym hubem.")
+        results = []
+        try:
+            for item in validated:
+                result = await self.bridge.send_motor_target(
+                    item["target"], item["motor"], item["angle"]
+                )
+                results.append(result)
+        except Exception:
+            try:
+                await self.bridge.emergency_stop()
+            except Exception:
+                pass
+            raise
+        return {"commands_sent": len(results), "results": results}
+
+    def motion_pose(self, commands):
+        return self._run(self._motion_pose(commands), timeout=20)
+
     async def _stop(self):
         if not self.bridge or not self.bridge.client or not self.bridge.client.is_connected:
             raise ConnectionError("Hub nie jest połączony.")

@@ -44,3 +44,5 @@ jobs:
         run: python -m pytest -q tests/test_ai_control.py
       - name: Test Robot Studio expansion features
         run: python -m pytest -q tests/test_robot_studio_expansion.py
+      - name: Test Motion Tracking geometry and safety
+        run: python -m pytest -q tests/test_motion_tracking.py

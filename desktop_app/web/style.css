@@ -64,3 +64,16 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .action.warning{background:#47351e;border-color:#81602d;color:#ffe0a6}
 .runtime-state{font-size:11px!important;color:var(--orange)!important}
 @media(max-width:900px){.plugin-runtime-card{grid-template-columns:44px 1fr}.plugin-controls,.plugin-runner{grid-column:1/-1;justify-content:flex-start}.plugin-runner{grid-template-columns:1fr}}
+
+
+/* Motion Tracking */
+.camera-stage{position:relative;width:100%;background:#080b10;border-radius:8px;overflow:hidden}
+.camera-stage video{position:relative;z-index:1}
+.camera-stage canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.motion-panel{margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:18px}
+.motion-panel .section-heading{margin:0 0 14px}
+.motion-consent{display:flex;align-items:center;gap:9px;margin:17px 0;color:var(--text)}
+.motion-settings{display:flex;gap:14px;flex-wrap:wrap;margin:14px 0}
+.motion-settings label{display:flex;flex-direction:column;gap:6px;color:var(--muted);min-width:170px}
+.motion-settings input{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:9px;font:inherit;width:100%}
+.motion-note{font-size:11px;line-height:1.6}

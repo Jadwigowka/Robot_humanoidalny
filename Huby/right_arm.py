@@ -44,6 +44,9 @@ zegar_ruchu = StopWatch()
 aktywny_silnik = None
 czas_ostatniego_ruchu = 0
 silniki_reczne = [shoulder_pitch, shoulder_roll, shoulder_yaw, elbow_pitch]
+# Pozycja przy uruchomieniu jest punktem odniesienia dla śledzenia ruchu.
+shoulder_pitch.reset_angle(0)
+elbow_pitch.reset_angle(0)
 wait(CZAS_OCZEKIWANIA_NA_RADIO_MS)
 wiadomosc = radio.observe(KANAL_GLOWNY)
 
@@ -92,6 +95,15 @@ def ustaw_silnik_reczny(indeks, predkosc):
     czas_ostatniego_ruchu = zegar_ruchu.time()
 
 
+def ustaw_pozycje_silnika(indeks, kat):
+    """Ustawia ograniczony kąt barku lub łokcia bez blokowania pętli radia."""
+    global aktywny_silnik
+    silnik = silniki_reczne[indeks]
+    if aktywny_silnik == silnik:
+        aktywny_silnik = None
+    silnik.run_target(120, kat, wait=False)
+
+
 def sprawdz_bezczynnosc_silnika():
     global aktywny_silnik
     if aktywny_silnik is not None and zegar_ruchu.time() - czas_ostatniego_ruchu > 600:
@@ -123,6 +135,8 @@ def obsluz_komende(wiadomosc):
         zatrzymaj_silniki()
     elif komenda == 1:
         wykonaj_gest(argument_1)
+    elif komenda == 5 and argument_1 in (0, 3) and -90 <= argument_2 <= 90:
+        ustaw_pozycje_silnika(argument_1, argument_2)
     elif komenda == 4 and 0 <= argument_1 < len(silniki_reczne) and -300 <= argument_2 <= 300:
         ustaw_silnik_reczny(argument_1, argument_2)
     else:

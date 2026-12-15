@@ -30,6 +30,54 @@ def test_voice_activity_interrupts_after_consecutive_frames():
     assert detector.interruptible_wait(0)
 
 
+def test_voice_activity_supports_python_313_without_audioop():
+    detector = SpeechInterrupt(threshold=100, consecutive_frames=1)
+    loud_24_bit = (1000).to_bytes(3, "little", signed=True) * 20
+    assert detector.feed_pcm(loud_24_bit, sample_width=3)
+
+
+def test_voice_activity_monitor_stops_tts_on_consecutive_loud_frames(monkeypatch):
+    import sys
+    import threading
+    import types
+
+    stop_event = threading.Event()
+    calls = []
+
+    class FakeStream:
+        def read(self, chunk, exception_on_overflow=False):
+            return (1000).to_bytes(2, "little", signed=True) * chunk
+
+    class FakeMicrophone:
+        CHUNK = 4
+        SAMPLE_WIDTH = 2
+
+        def __init__(self, device_index=None):
+            self.stream = FakeStream()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    fake_sr = types.SimpleNamespace(Microphone=FakeMicrophone)
+    monkeypatch.setitem(sys.modules, "speech_recognition", fake_sr)
+
+    def stop_speech():
+        calls.append("stopped")
+        stop_event.set()
+
+    detector = SpeechInterrupt(threshold=100, consecutive_frames=2)
+    result = detector.monitor_microphone(
+        stop_event,
+        lambda: True,
+        stop_speech,
+    )
+    assert result["monitored"] is True
+    assert calls == ["stopped"]
+
+
 def test_plugin_context_enforces_capabilities():
     context = PluginContext("sample", ["memory.read"], {"read": lambda: "ok"})
     assert context.call("memory.read", "read") == "ok"

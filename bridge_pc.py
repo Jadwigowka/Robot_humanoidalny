@@ -106,6 +106,12 @@ class RobotBridge:
             if not -MAX_MANUAL_SPEED <= arg2 <= MAX_MANUAL_SPEED:
                 raise ValueError("Prędkość musi mieścić się w zakresie -300..300.")
             return
+        if command == 5:
+            if target not in (3, 4) or arg1 not in (0, 3):
+                raise ValueError("Śledzenie może sterować wyłącznie barkiem i łokciem ramion.")
+            if not -90 <= arg2 <= 90:
+                raise ValueError("Kąt docelowy musi mieścić się w zakresie -90..90.")
+            return
         if target != HEAD_CHANNEL or arg2 != 0:
             raise ValueError("Ta komenda może sterować wyłącznie głową.")
         if command == 2 and 0 <= arg1 < len(EMOTION_CODES):
@@ -145,6 +151,12 @@ class RobotBridge:
     async def send_gaze(self, horizontal_offset):
         offset = max(-100, min(100, int(horizontal_offset)))
         return await self.send_command(HEAD_CHANNEL, 3, offset, 0)
+
+    async def send_motor_target(self, target, motor_index, angle):
+        """Ustawia ograniczony kąt barku lub łokcia ramienia."""
+        return await self.send_command(
+            int(target), 5, int(motor_index), max(-90, min(90, int(angle)))
+        )
 
     async def send_motor(self, target, motor_index, speed):
         """Steruje jednym silnikiem; speed=0 zatrzymuje i trzyma silnik."""
