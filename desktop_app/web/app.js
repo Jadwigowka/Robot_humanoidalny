@@ -240,6 +240,12 @@ $("#voice-listen").addEventListener("click",async()=>{
   } catch(error) { $("#voice-result").textContent=error.message; }
   finally { button.disabled=false; button.textContent="Nagraj i rozpoznaj"; }
 });
+$("#tts-stop").addEventListener("click",async()=>{
+  try {
+    const data=await post("/api/ai/tts/stop",{});
+    $("#tts-status").textContent=data.result.stopped?"Przerwano odtwarzanie.":"Nie wykryto aktywnej syntezy.";
+  } catch(error) { toast(error.message); }
+});
 $("#tts-save").addEventListener("click",async()=>{
   try {
     const data=await post("/api/ai/tts",{
