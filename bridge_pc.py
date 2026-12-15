@@ -152,6 +152,12 @@ class RobotBridge:
         offset = max(-100, min(100, int(horizontal_offset)))
         return await self.send_command(HEAD_CHANNEL, 3, offset, 0)
 
+    async def send_motor_target(self, target, motor_index, angle):
+        """Ustawia ograniczony kąt barku lub łokcia ramienia."""
+        return await self.send_command(
+            int(target), 5, int(motor_index), max(-90, min(90, int(angle)))
+        )
+
     async def send_motor(self, target, motor_index, speed):
         """Steruje jednym silnikiem; speed=0 zatrzymuje i trzyma silnik."""
         return await self.send_command(
