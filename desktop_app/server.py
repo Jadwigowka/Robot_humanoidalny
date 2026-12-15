@@ -1,0 +1,136 @@
+"""Serwer lokalnej aplikacji i API Marketplace (wyłącznie localhost)."""
+import json
+import mimetypes
+import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+from desktop_app.plugin_manager import PluginError, PluginManager
+
+APP_DIR = Path(__file__).resolve().parent
+WEB_DIR = APP_DIR / "web"
+
+
+class RobotRequestHandler(BaseHTTPRequestHandler):
+    manager = PluginManager()
+
+    def log_message(self, format_string, *args):
+        print("[APP]", format_string % args)
+
+    def _json(self, payload, status=200):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _body(self):
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            raise PluginError("Nieprawidłowy rozmiar żądania.")
+        if length < 0 or length > 16_384:
+            raise PluginError("Żądanie przekracza limit 16 KB.")
+        try:
+            data = json.loads(self.rfile.read(length).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise PluginError("Treść żądania musi być poprawnym JSON-em.") from error
+        if not isinstance(data, dict):
+            raise PluginError("Treść żądania musi być obiektem JSON.")
+        return data
+
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        query = parse_qs(parsed.query)
+        try:
+            if parsed.path == "/api/status":
+                self._json({
+                    "application": "Robot Humanoidalny",
+                    "status": "running",
+                    "plugin_count": len(self.manager.list_installed()),
+                    "marketplace_count": len(self.manager.marketplace()),
+                    "execution_mode": "metadata-only",
+                })
+                return
+            if parsed.path == "/api/plugins":
+                self._json({"plugins": self.manager.list_installed()})
+                return
+            if parsed.path == "/api/marketplace":
+                self._json({
+                    "plugins": self.manager.marketplace(
+                        query.get("q", [""])[0],
+                        query.get("category", [""])[0],
+                    )
+                })
+                return
+            if parsed.path.startswith("/api/"):
+                self._json({"error": "Nie znaleziono endpointu."}, 404)
+                return
+            self._static(parsed.path)
+        except PluginError as error:
+            self._json({"error": str(error)}, 400)
+
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        try:
+            data = self._body()
+            if parsed.path == "/api/plugins/install":
+                result = self.manager.install(data.get("id", ""))
+            elif parsed.path == "/api/plugins/enable":
+                result = self.manager.enable(
+                    data.get("id", ""), data.get("granted_permissions", [])
+                )
+            elif parsed.path == "/api/plugins/disable":
+                result = self.manager.disable(data.get("id", ""))
+            elif parsed.path == "/api/plugins/uninstall":
+                result = self.manager.uninstall(data.get("id", ""))
+            else:
+                self._json({"error": "Nie znaleziono endpointu."}, 404)
+                return
+            self._json({"ok": True, "result": result})
+        except PluginError as error:
+            self._json({"ok": False, "error": str(error)}, 400)
+        except OSError as error:
+            self._json({"ok": False, "error": f"Błąd operacji na plikach: {error}"}, 500)
+
+    def _static(self, request_path):
+        relative = "index.html" if request_path in ("", "/") else request_path.lstrip("/")
+        target = (WEB_DIR / relative).resolve()
+        if WEB_DIR.resolve() not in target.parents and target != WEB_DIR.resolve():
+            self.send_error(403)
+            return
+        if not target.is_file():
+            self.send_error(404)
+            return
+        content = target.read_bytes()
+        content_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+        if content_type.startswith("text/") or content_type in ("application/javascript", "application/json"):
+            content_type += "; charset=utf-8"
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(content)))
+        self.end_headers()
+        self.wfile.write(content)
+
+
+def main():
+    host = os.getenv("ROBOT_APP_HOST", "127.0.0.1")
+    port = int(os.getenv("ROBOT_APP_PORT", "8765"))
+    if host not in ("127.0.0.1", "localhost", "::1"):
+        raise SystemExit("Panel jest lokalny. ROBOT_APP_HOST musi wskazywać localhost.")
+    server = ThreadingHTTPServer((host, port), RobotRequestHandler)
+    print(f"Panel robota: http://{host}:{port}")
+    print("Zatrzymaj serwer kombinacją Ctrl+C.")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nZamykanie panelu...")
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()

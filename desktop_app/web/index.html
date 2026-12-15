@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10141d">
+  <title>Robot Studio</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">R</div><div><strong>ROBOT STUDIO</strong><small>Humanoid platform</small></div></div>
+      <div class="nav-label">WORKSPACE</div>
+      <button class="nav active" data-view="dashboard"><span>◫</span> Pulpit</button>
+      <button class="nav" data-view="marketplace"><span>▦</span> Marketplace <i class="nav-count" id="market-count">0</i></button>
+      <button class="nav" data-view="plugins"><span>◈</span> Moje pluginy</button>
+      <div class="nav-label">SYSTEM</div>
+      <button class="nav" data-view="about"><span>⚙</span> Informacje</button>
+      <div class="sidebar-bottom"><span class="status-dot"></span><span>Usługa lokalna</span><strong id="connection">Łączenie…</strong></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><span class="eyebrow">ROBOT ECOSYSTEM / CONTROL CENTER</span><h1 id="page-title">Pulpit</h1></div><div class="top-actions"><span class="local-pill">● LOCAL</span><div class="avatar">RH</div></div></header>
+      <section id="view-dashboard" class="view">
+        <div class="welcome"><div><span class="eyebrow">SYSTEM OVERVIEW</span><h2>Witaj w Robot Studio</h2><p>Zarządzaj rozszerzeniami i konfiguracją ekosystemu robota z jednego miejsca.</p></div><div class="welcome-icon">⌘</div></div>
+        <div class="stats">
+          <article class="stat"><span>ZAINSTALOWANE PLUGINY</span><strong id="stat-installed">0</strong><small>W lokalnym środowisku</small></article>
+          <article class="stat"><span>DOSTĘPNE W MARKETPLACE</span><strong id="stat-market">0</strong><small>Lokalny katalog demonstracyjny</small></article>
+          <article class="stat"><span>AKTYWNE ROZSZERZENIA</span><strong id="stat-enabled">0</strong><small>Włączone przez użytkownika</small></article>
+        </div>
+        <div class="section-heading"><div><span class="eyebrow">DISCOVER</span><h2>Odkrywaj rozszerzenia</h2></div><button class="text-button" data-go="marketplace">Otwórz Marketplace →</button></div>
+        <div id="featured" class="plugin-grid"></div>
+        <div class="notice"><strong>Informacja o tej wersji</strong><p>To pierwsza wersja aplikacji i lokalnego Marketplace. Pluginy są instalowane jako pakiety metadanych. Kod zewnętrznych rozszerzeń nie jest jeszcze uruchamiany — interfejs nie przyznaje mu dostępu do robota.</p></div>
+      </section>
+      <section id="view-marketplace" class="view hidden">
+        <div class="market-hero"><div><span class="eyebrow">EXTENSION STORE</span><h2>Rozszerz możliwości robota.</h2><p>Znajduj, instaluj i zarządzaj dodatkami do swojego środowiska.</p></div><div class="market-symbol">▦</div></div>
+        <div class="toolbar"><label class="search"><span>⌕</span><input id="search" placeholder="Szukaj pluginów, funkcji, kategorii…"></label><select id="category"><option value="">Wszystkie kategorie</option><option value="AI">AI</option><option value="Głos">Głos</option><option value="Wizja">Wizja</option><option value="Robot">Robot</option><option value="Narzędzia">Narzędzia</option></select></div>
+        <div class="section-heading compact"><div><span class="eyebrow">CATALOG</span><h2>Wszystkie rozszerzenia</h2></div><span class="muted" id="result-count">0 wyników</span></div>
+        <div id="marketplace-list" class="plugin-grid"></div>
+      </section>
+      <section id="view-plugins" class="view hidden">
+        <div class="section-heading"><div><span class="eyebrow">YOUR EXTENSIONS</span><h2>Zainstalowane pluginy</h2><p class="muted">Kontroluj stan i wymagane uprawnienia rozszerzeń.</p></div></div>
+        <div id="installed-list" class="plugin-list"></div>
+      </section>
+      <section id="view-about" class="view hidden">
+        <div class="section-heading"><div><span class="eyebrow">SYSTEM</span><h2>Informacje o aplikacji</h2></div></div>
+        <div class="info-card"><h3>Robot Studio — wersja wstępna</h3><p>Aplikacja działa lokalnie na komputerze i nie wymaga dodatkowych bibliotek Pythona.</p><p><strong>Adres:</strong> http://127.0.0.1:8765</p><p><strong>Bezpieczeństwo:</strong> serwer nasłuchuje wyłącznie na localhost. Pluginy nie są wykonywane jako kod Pythona.</p><p><strong>Marketplace:</strong> katalog jest obecnie dostarczany razem z repozytorium. Zdalny katalog społeczności, konta autorów, recenzje i podpisy pakietów wymagają kolejnego etapu.</p></div>
+      </section>
+      <footer>ROBOT STUDIO <span>LOCAL CONTROL PLANE · PREVIEW</span></footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

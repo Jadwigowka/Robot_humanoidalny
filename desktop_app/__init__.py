@@ -1,0 +1,1 @@
+"""Lokalna aplikacja zarządzająca robotem humanoidalnym."""

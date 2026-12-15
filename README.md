@@ -8,20 +8,19 @@ Projekt robota humanoidalnego zbudowanego z elementów LEGO SPIKE Prime. Oprogra
 .
 ├── Huby/                  # Programy hubów modułowych Pybricks
 ├── ai/                    # AI, pamięć, STT, TTS i dostawcy modeli
+├── desktop_app/           # Lokalny panel i Marketplace pluginów
 ├── documentation/         # Dokumentacja projektu
 ├── examples/              # Przykładowe aplikacje i symulacje
 ├── templates/             # Szablony programów hubów
 ├── tests/                 # Automatyczne testy pytest
 ├── tools/                 # Narzędzia deweloperskie
-├── .github/workflows/     # Automatyczne testy GitHub Actions
+├── app.py                 # Lokalny panel Robot Studio
 ├── main.py                # Firmware głównego huba (kanał 0)
 ├── bridge_pc.py           # Komunikacja BLE z komputerem
 ├── chat_test.py           # Konsola rozmowy i sterowania
 ├── start_robot.py         # Kontrola konfiguracji i start aplikacji PC
 ├── robot_simulator.py     # Symulator komend robota
-├── ai_config.example.json # Przykładowa konfiguracja AI
-├── requirements.txt        # Zależności aplikacji
-└── requirements-offline.txt
+└── requirements.txt       # Zależności aplikacji
 ```
 
 ## Podział hubów
@@ -56,17 +55,17 @@ source .venv/bin/activate
 
 Windows:
 ```powershell
-.\install.ps1
+.\\install.ps1
 ```
 
 Instalatory przygotowują środowisko Pythona i instalują zależności aplikacji PC. Nie wgrywają firmware na huby.
 
-## Uruchamianie
+## Uruchamianie robota
 
 1. Wgraj odpowiednie programy Pybricks na huby.
 2. Uruchom huby modułowe: klatkę piersiową, głowę i oba ramiona.
 3. Uruchom `main.py` na głównym hubie.
-4. Na komputerze uruchom aplikację:
+4. Na komputerze uruchom:
    ```bash
    python start_robot.py
    ```
@@ -76,21 +75,19 @@ Symulacja rozmowy bez fizycznych hubów:
 python -m examples.chat_simulation
 ```
 
-Testy:
-```bash
-python -m pip install pytest
-python -m pytest -q tests/
-```
+## Robot Studio i Marketplace
 
-Licznik linii kodu:
+Uruchom lokalny panel zarządzania:
 ```bash
-python tools/count_lines.py
+python app.py
 ```
+Otwórz `http://127.0.0.1:8765`. Aplikacja nie wymaga dodatkowych bibliotek. Pozwala przeglądać katalog, wyszukiwać, instalować, włączać, wyłączać i usuwać lokalne pakiety pluginów. Szczegóły: [documentation/Marketplace.md](documentation/Marketplace.md).
+
+**Ograniczenie:** obecny Marketplace jest lokalnym prototypem. Pluginy są pakietami metadanych i dokumentacji; ich kod nie jest uruchamiany. Zdalny rynek społeczności, podpisy pakietów i izolowany runtime są kolejnymi etapami.
 
 ## Kamera i analiza obrazu
 
 Aplikacja PC obsługuje kamerę komputera (domyślnie indeks `0`):
-
 - `/look [pytanie]` — wykonuje jedno zdjęcie i wysyła je do Gemini Vision.
 - `/camera-live [pytanie]` — pokazuje podgląd na żywo i analizuje klatkę co 3 sekundy; klawisz `Q` kończy tryb.
 - `/camera` — pozostaje osobnym trybem śledzenia twarzy i sterowania spojrzeniem LED.
@@ -100,11 +97,10 @@ Analiza obrazu wymaga `GEMINI_API_KEY` i pakietu `google-genai`. Podgląd wideo 
 ## Automatyczny język rozmowy i TTS
 
 W konsoli `chat_test.py` mikrofon domyślnie działa w trybie automatycznego wykrywania języka:
-
 - `/mic` — rozpoznaje jedną wypowiedź.
 - `/voice` — prowadzi rozmowę głosową i może zmieniać język między kolejnymi wypowiedziami.
 - `/mic-language auto` — wykrywanie języka przez lokalny Whisper.
-- `/mic-language pl-PL` lub `/mic-language en-US` — wymuszenie języka dla Google Speech Recognition.
+- `/mic-language pl-PL` lub `en-US` — wymuszenie języka dla Google Speech Recognition.
 - `/tts-language auto` — dobór języka głosu TTS do języka użytkownika.
 - `/tts-language pl` — ręczne wymuszenie języka syntezatora.
 

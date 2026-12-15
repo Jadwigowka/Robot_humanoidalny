@@ -1,0 +1,1 @@
+{"id":"robot-diagnostics","name":"Robot Diagnostics","version":"0.1.0","description":"Przykładowy pakiet diagnostyki stanu połączeń, hubów i czujników.","category":"Robot","permissions":["robot.read"]}
