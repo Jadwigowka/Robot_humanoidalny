@@ -4,8 +4,9 @@ const state = {
   cameraStream: null, cameraBusy: false,
   motionTask: null, motionFrame: null, motionActive: false,
   motionBusy: false, motionLastSent: {}, motionLastSentAt: 0,
-  motionLastPoseAt: 0, poseModule: null, handTask: null,
-  smoothedPose: null, smoothedHands: [], motionControlEnabled: false
+  motionLastPoseAt: 0, poseModule: null, handTask: null, faceTask: null,
+  faceConnections: [], motionFrameCounter: 0,
+  smoothedPose: null, smoothedHands: [], smoothedFace: null, motionControlEnabled: false
 };
 const icons = {AI:"✧",Głos:"♫",Wizja:"◎",Robot:"⌘",Narzędzia:"⚙"};
 const titles = {
@@ -474,6 +475,28 @@ async function loadHandModel() {
   });
   return state.handTask;
 }
+async function loadFaceModel() {
+  if(state.faceTask) return state.faceTask;
+  const moduleUrl="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
+  const vision=await import(moduleUrl);
+  const fileset=await vision.FilesetResolver.forVisionTasks(
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+  );
+  state.faceConnections=vision.FaceLandmarker.FACE_LANDMARKS_TESSELATION || [];
+  state.faceTask=await vision.FaceLandmarker.createFromOptions(fileset,{
+    baseOptions:{
+      modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
+    },
+    runningMode:"VIDEO",
+    numFaces:1,
+    outputFaceBlendshapes:false,
+    outputFacialTransformationMatrixes:false,
+    minFaceDetectionConfidence:Number($("#motion-confidence").value),
+    minFacePresenceConfidence:Number($("#motion-confidence").value),
+    minTrackingConfidence:Number($("#motion-confidence").value)
+  });
+  return state.faceTask;
+}
 function smoothLandmarkSet(points, previous, alpha) {
   if(!points) return null;
   if(!previous||previous.length!==points.length) return points.map(point=>({...point}));
@@ -509,7 +532,7 @@ const POSE_CONNECTIONS = [
   [27,31],[24,26],[26,28],[28,30],[30,32],[28,32]
 ];
 const HAND_CONNECTIONS=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
-function drawPose(landmarks,hands=[]) {
+function drawPose(landmarks,hands=[],face=null) {
   const canvas=$("#pose-overlay"), video=$("#camera-preview");
   if(!canvas||!video.videoWidth) return;
   if(canvas.width!==video.videoWidth||canvas.height!==video.videoHeight) {
@@ -518,25 +541,27 @@ function drawPose(landmarks,hands=[]) {
   }
   const ctx=canvas.getContext("2d");
   ctx.clearRect(0,0,canvas.width,canvas.height);
-  const visible=point=>(point.visibility??1)>=0.5;
+  const visible=point=>(point?.visibility??1)>=0.5;
+  const px=point=>point.x*canvas.width, py=point=>point.y*canvas.height;
   ctx.lineWidth=Math.max(2,canvas.width/420);
   ctx.lineCap="round";
   ctx.strokeStyle="#73d6ad";
   for(const [a,b] of POSE_CONNECTIONS) {
     if(!visible(landmarks[a])||!visible(landmarks[b])) continue;
     ctx.beginPath();
-    ctx.moveTo(landmarks[a].x*canvas.width,landmarks[a].y*canvas.height);
-    ctx.lineTo(landmarks[b].x*canvas.width,landmarks[b].y*canvas.height);
+    ctx.moveTo(px(landmarks[a]),py(landmarks[a]));
+    ctx.lineTo(px(landmarks[b]),py(landmarks[b]));
     ctx.stroke();
   }
   ctx.fillStyle="#8eb5ff";
   for(const point of landmarks) {
     if(!visible(point)) continue;
     ctx.beginPath();
-    ctx.arc(point.x*canvas.width,point.y*canvas.height,Math.max(3,canvas.width/240),0,Math.PI*2);
+    ctx.arc(px(point),py(point),Math.max(3,canvas.width/240),0,Math.PI*2);
     ctx.fill();
   }
-  let count=landmarks.filter(visible).length;
+  let bodyCount=landmarks.filter(visible).length;
+  let handCount=0;
   ctx.lineWidth=Math.max(2,canvas.width/520);
   ctx.strokeStyle="#f2bd72";
   ctx.fillStyle="#ffd49a";
@@ -544,22 +569,62 @@ function drawPose(landmarks,hands=[]) {
     for(const [a,b] of HAND_CONNECTIONS) {
       if(!hand[a]||!hand[b]) continue;
       ctx.beginPath();
-      ctx.moveTo(hand[a].x*canvas.width,hand[a].y*canvas.height);
-      ctx.lineTo(hand[b].x*canvas.width,hand[b].y*canvas.height);
+      ctx.moveTo(px(hand[a]),py(hand[a]));
+      ctx.lineTo(px(hand[b]),py(hand[b]));
       ctx.stroke();
     }
     for(const point of hand) {
       ctx.beginPath();
-      ctx.arc(point.x*canvas.width,point.y*canvas.height,Math.max(2,canvas.width/360),0,Math.PI*2);
+      ctx.arc(px(point),py(point),Math.max(2,canvas.width/360),0,Math.PI*2);
       ctx.fill();
     }
-    count+=hand.length;
+    handCount+=hand.length;
+  }
+  let faceCount=0;
+  if(face?.length) {
+    ctx.lineWidth=Math.max(1,canvas.width/1000);
+    ctx.strokeStyle="rgba(115,190,255,0.38)";
+    for(const edge of state.faceConnections) {
+      const from=face[edge.start], to=face[edge.end];
+      if(!from||!to) continue;
+      ctx.beginPath();
+      ctx.moveTo(px(from),py(from));
+      ctx.lineTo(px(to),py(to));
+      ctx.stroke();
+    }
+    ctx.fillStyle="#b9d8ff";
+    const stride=face.length>300?2:1;
+    for(let i=0;i<face.length;i+=stride) {
+      const point=face[i];
+      ctx.beginPath();
+      ctx.arc(px(point),py(point),Math.max(1.2,canvas.width/900),0,Math.PI*2);
+      ctx.fill();
+    }
+    faceCount=face.length;
   }
   const status=$("#pose-detection-status");
   if(status) {
-    status.textContent="SYLWETKA + DŁONIE · "+count+" punktów (33 ciało + do 42 dłonie)";
+    status.textContent="CIAŁO "+bodyCount+"/33 · DŁONIE "+handCount+"/42 · TWARZ "+faceCount+"/478 PUNKTÓW";
     status.classList.add("detected");
   }
+}
+function updateJointReadout(landmarks) {
+  const output=$("#motion-joints");
+  if(!output) return;
+  const confidence=Number($("#motion-confidence").value);
+  const joints=[
+    ["Bark L",23,11,13],["Łokieć L",11,13,15],
+    ["Biodro L",11,23,25],["Kolano L",23,25,27],["Kostka L",25,27,31],
+    ["Bark P",24,12,14],["Łokieć P",12,14,16],
+    ["Biodro P",12,24,26],["Kolano P",24,26,28],["Kostka P",26,28,32]
+  ];
+  const values=joints.map(([name,a,b,c])=>{
+    const points=[landmarks[a],landmarks[b],landmarks[c]];
+    if(points.some(point=>!point||(point.visibility??1)<confidence)) return name+": —";
+    const angle=poseAngle(points[0],points[1],points[2]);
+    return name+": "+(angle===null?"—":Math.round(angle)+"°");
+  });
+  output.textContent=values.join("  ·  ");
 }
 function buildPoseCommands(landmarks) {
   const min=Number($("#motion-min-angle").value), max=Number($("#motion-max-angle").value);
@@ -596,10 +661,14 @@ async function stopMotionTracking(sendStop=true,message="Motion Tracking zatrzym
   if(state.motionTask) {
     try { state.motionTask.close(); } catch {}
     try { state.handTask?.close(); } catch {}
+    try { state.faceTask?.close(); } catch {}
     state.motionTask=null;
     state.handTask=null;
+    state.faceTask=null;
     state.smoothedPose=null;
     state.smoothedHands=[];
+    state.smoothedFace=null;
+    state.faceConnections=[];
     state.poseModule=null;
   }
   const canvas=$("#pose-overlay");
@@ -655,7 +724,18 @@ async function motionTrackingFrame() {
     $("#motion-status").textContent="Śledzenie dłoni chwilowo niedostępne: "+error.message;
   }
   state.smoothedHands=hands.map((hand,index)=>smoothLandmarkSet(hand,state.smoothedHands[index],alpha));
-  drawPose(state.smoothedPose,state.smoothedHands);
+  state.motionFrameCounter+=1;
+  if(state.faceTask && state.motionFrameCounter%2===0) {
+    try {
+      const faceResult=state.faceTask.detectForVideo(video,performance.now());
+      const face=faceResult.faceLandmarks?.[0]||null;
+      state.smoothedFace=face?smoothLandmarkSet(face,state.smoothedFace,alpha):null;
+    } catch(error) {
+      $("#motion-status").textContent="Śledzenie twarzy chwilowo niedostępne: "+error.message;
+    }
+  }
+  drawPose(state.smoothedPose,state.smoothedHands,state.smoothedFace);
+  updateJointReadout(state.smoothedPose);
   if(!state.motionControlEnabled||state.motionBusy||Date.now()-state.motionLastSentAt<220) return;
   let commands;
   try { commands=buildPoseCommands(state.smoothedPose); }
@@ -706,8 +786,11 @@ $("#motion-start").addEventListener("click",async()=>{
     $("#motion-status").textContent="Ładowanie modelu pozy (wymaga internetu przy pierwszym uruchomieniu)…";
     state.motionTask=await loadPoseModel();
     await loadHandModel();
+    await loadFaceModel();
     state.smoothedPose=null;
     state.smoothedHands=[];
+    state.smoothedFace=null;
+    state.motionFrameCounter=0;
     state.motionControlEnabled=controlEnabled;
     state.motionLastSent={};
     state.motionLastSentAt=0;
@@ -725,7 +808,8 @@ $("#motion-start").addEventListener("click",async()=>{
     toast(error.message);
     if(state.motionTask) { try { state.motionTask.close(); } catch {} state.motionTask=null; }
     if(state.handTask) { try { state.handTask.close(); } catch {} state.handTask=null; }
-    state.smoothedPose=null; state.smoothedHands=[]; state.poseModule=null;
+    if(state.faceTask) { try { state.faceTask.close(); } catch {} state.faceTask=null; }
+    state.smoothedPose=null; state.smoothedHands=[]; state.smoothedFace=null; state.faceConnections=[]; state.poseModule=null;
   }
 });
 ["motion-smoothing","motion-confidence"].forEach(id=>{
