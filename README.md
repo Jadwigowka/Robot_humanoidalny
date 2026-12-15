@@ -81,9 +81,9 @@ Uruchom lokalny panel zarządzania:
 ```bash
 python app.py
 ```
-Otwórz `http://127.0.0.1:8765`. Aplikacja nie wymaga dodatkowych bibliotek. Pozwala przeglądać katalog, wyszukiwać, instalować, włączać, wyłączać i usuwać lokalne pakiety pluginów. Szczegóły: [documentation/Marketplace.md](documentation/Marketplace.md).
+Otwórz `http://127.0.0.1:8765`. Aplikacja nie wymaga dodatkowych bibliotek. Pozwala przeglądać katalog, wyszukiwać, instalować, włączać, wyłączać i usuwać lokalne pakiety pluginów oraz pobierać rozszerzenia z publicznych repozytoriów GitHub zawierających `plugin.json`. Zakładka „Sterowanie ręczne” umożliwia sterowanie silnikami klatki piersiowej, głowy i ramion przez BLE (wymaga aktualnego firmware na hubach). Szczegóły: [documentation/Marketplace.md](documentation/Marketplace.md).
 
-**Ograniczenie:** obecny Marketplace jest lokalnym prototypem. Pluginy są pakietami metadanych i dokumentacji; ich kod nie jest uruchamiany. Zdalny rynek społeczności, podpisy pakietów i izolowany runtime są kolejnymi etapami.
+**Ograniczenie:** obecny Marketplace jest lokalnym prototypem. Pluginy są pakietami metadanych i dokumentacji; ich kod nie jest uruchamiany. Pobrane pluginy pozostają wyłączone, a ich kod nie jest uruchamiany. Pełny izolowany runtime i podpisy pakietów są kolejnymi etapami. Sterowanie manualne wymaga testów na fizycznym robocie.
 
 ## Kamera i analiza obrazu
 
