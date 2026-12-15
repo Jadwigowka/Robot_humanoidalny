@@ -302,8 +302,9 @@ class PluginManager:
         if plugin_id not in state:
             raise PluginError("Plugin nie jest zainstalowany.")
         state[plugin_id]["enabled"] = False
+        state[plugin_id]["execution_approved"] = False
         self._save_state(state)
-        return {"id": plugin_id, "enabled": False}
+        return {"id": plugin_id, "enabled": False, "execution_approved": False}
 
     def uninstall(self, plugin_id):
         plugin_id = self._validate_id(plugin_id)
