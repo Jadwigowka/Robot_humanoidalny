@@ -23,3 +23,10 @@ Ten etap dodaje testowalne fundamenty dla kolejnych funkcji platformy.
 ## Ograniczenia
 Rozpoznawanie twarzy i emocji głosowych wymagają osobnych modeli, kalibracji oraz jawnych zgód. Nie są deklarowane jako gotowe przez same moduły fundamentowe. Diagnostyka fizycznych czujników wymaga implementacji protokołu telemetrii firmware.
 \n\n## Ręczne przerwanie TTS\nPanel Głos udostępnia przycisk „Przerwij wypowiedź”, podłączony do \`POST /api/ai/tts/stop\`. Zatrzymanie nie czeka na blokadę syntezy, więc może działać podczas trwającego odtwarzania.\n
+
+## Motion Tracking — naśladowanie ruchów
+Panel Kamera i wizja udostępnia opcjonalny Motion Tracking oparty na MediaPipe Pose Landmarker. Model jest ładowany w przeglądarce z CDN przy pierwszym uruchomieniu; obraz z kamery pozostaje w przeglądarce, a do lokalnego API wysyłane są wyłącznie kąty stawów. Funkcja wymaga połączenia z głównym hubem, włączonej kamery i jawnego potwierdzenia użytkownika.
+
+W tej wersji śledzone są oba barki i łokcie. Kanał 3 steruje prawym ramieniem, kanał 4 lewym; silnik 0 odpowiada za bark, a silnik 3 za łokieć. Nowa komenda protokołu 5 ustawia kąt przez `Motor.run_target`. Przy uruchomieniu firmware ramion zeruje kąty silników barku i łokcia — robot powinien być wtedy ustawiony w bezpiecznej pozycji neutralnej. Zakres komend jest ograniczony do ±90°, a interfejs domyślnie używa ±35°. Utrata wykrytej sylwetki na ponad sekundę zatrzymuje robota.
+
+Ograniczenia: wymagany jest internet do pobrania biblioteki i modelu MediaPipe (pierwsze uruchomienie); nie ma jeszcze śledzenia nadgarstków, nóg, chodu ani pełnej kinematyki. Zakresy mechaniczne i kierunki ruchu należy sprawdzić na konkretnym egzemplarzu robota. Zmiany firmware trzeba wgrać do obu hubów ramion przed testem. Nie testowano jeszcze na fizycznym sprzęcie.
