@@ -47,7 +47,7 @@
           <div><span class="eyebrow">PROGRAMMING WORKSPACE</span><h2>Programowanie robota</h2>
             <p class="muted">Wybierz edytor. Blockly i Pybricks Code są dostępne w jednej zakładce.</p>
           </div>
-          <div class="program-status"><span class="program-status-dot"></span> Dwa środowiska · jeden projekt</div>
+          <div class="program-status"><span class="program-status-dot"></span> Dwa edytory · osobne środowiska</div>
         </div>
         <div class="program-tabs" role="tablist" aria-label="Edytory programowania">
           <button class="program-tab active" id="tab-blocks" data-program-tab="blocks" role="tab" aria-selected="true" aria-controls="program-panel-blocks">Blockly</button>
@@ -189,7 +189,10 @@
 
       <section id="view-emotions" class="view hidden">
         <div class="section-heading"><div><span class="eyebrow">FACE / EXPRESSION CONTROL</span><h2>Emocje i mimika</h2><p class="muted">Wybierz wyraz twarzy robota. Komendy są wysyłane do modułu głowy.</p></div></div>
-        <div class="emotion-statusbar"><span id="emotion-robot-status" class="state">Sprawdzanie połączenia…</span><span id="emotion-current" class="emotion-current">Nie wybrano emocji</span></div>
+        <div class="emotion-statusbar">
+          <div class="emotion-status-info"><span id="emotion-robot-status" class="state">Sprawdzanie połączenia…</span><span id="emotion-current" class="emotion-current">Nie wybrano emocji</span></div>
+          <div class="emotion-connect-actions"><button class="action" id="emotion-connect" type="button">Połącz z hubem</button><button class="action secondary" id="emotion-disconnect" type="button">Rozłącz</button><button class="action danger" id="emotion-stop" type="button">STOP</button></div>
+        </div>
         <div class="emotion-page-grid" id="emotion-page-grid">
           <button class="emotion-tile" data-emotion="zlosc" data-label="Złość" aria-pressed="false"><span class="emotion-symbol">!</span><strong>Złość</strong><small>Gniew, irytacja</small></button>
           <button class="emotion-tile" data-emotion="radosc" data-label="Radość" aria-pressed="false"><span class="emotion-symbol">☺</span><strong>Radość</strong><small>Zadowolenie, entuzjazm</small></button>
