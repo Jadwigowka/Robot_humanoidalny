@@ -35,5 +35,7 @@ jobs:
         run: python -m pytest -q tests/test_tts.py
       - name: Test plugin marketplace manager
         run: python -m pytest -q tests/test_plugin_manager.py
+      - name: Test plugin code runtime
+        run: python -m pytest -q tests/test_plugin_runtime.py
       - name: Test Robot Studio AI integration
         run: python -m pytest -q tests/test_ai_control.py
