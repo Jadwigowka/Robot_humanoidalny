@@ -58,3 +58,57 @@ def test_symlink_in_package_is_rejected(tmp_path):
     (package / "linked").symlink_to(package / "plugin.json")
     with pytest.raises(PluginError, match="dowiązań"):
         manager.install("test-plugin")
+
+
+def test_install_plugin_from_github(tmp_path, monkeypatch):
+    manager = PluginManager(tmp_path / "runtime", marketplace_dir=tmp_path / "empty-marketplace")
+    manifest = {
+        "id": "github-demo",
+        "name": "GitHub demo",
+        "version": "1.0.0",
+        "description": "Plugin pobierany z GitHuba.",
+        "category": "Narzędzia",
+        "permissions": ["robot.read"],
+    }
+    tree = {
+        "truncated": False,
+        "tree": [
+            {"path": "plugin.json", "type": "blob", "size": len(json.dumps(manifest))},
+            {"path": "plugin.py", "type": "blob", "size": 20},
+        ],
+    }
+
+    class FakeResponse:
+        def __init__(self, content):
+            self.content = content
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self, limit=-1):
+            return self.content[:limit]
+
+    def fake_urlopen(request, timeout=15):
+        url = request.full_url
+        if "/git/trees/" in url:
+            return FakeResponse(json.dumps(tree).encode("utf-8"))
+        if url.endswith("/plugin.json"):
+            return FakeResponse(json.dumps(manifest).encode("utf-8"))
+        if url.endswith("/plugin.py"):
+            return FakeResponse(b"# code is not executed\n")
+        raise AssertionError("Unexpected URL: " + url)
+
+    monkeypatch.setattr("desktop_app.plugin_manager.urllib.request.urlopen", fake_urlopen)
+    installed = manager.install_from_github("test-owner/test-repo", "main")
+    assert installed["id"] == "github-demo"
+    assert manager.list_installed()[0]["enabled"] is False
+    assert (manager.installed_dir / "github-demo" / "plugin.py").is_file()
+
+
+def test_github_repository_format_is_validated(tmp_path):
+    manager = PluginManager(tmp_path / "runtime", marketplace_dir=tmp_path / "empty-marketplace")
+    with pytest.raises(PluginError, match="format"):
+        manager.install_from_github("../other/repo")
