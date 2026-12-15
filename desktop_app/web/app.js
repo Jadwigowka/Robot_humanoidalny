@@ -6,7 +6,7 @@ const state = {
   motionBusy: false, motionLastSent: {}, motionLastSentAt: 0,
   motionLastPoseAt: 0, poseModule: null, handTask: null, faceTask: null,
   faceConnections: [], motionFrameCounter: 0,
-  smoothedPose: null, smoothedHands: [], smoothedFace: null, motionControlEnabled: false
+  smoothedPose: null, smoothedHands: [], smoothedFace: null, smoothedDense: [], motionControlEnabled: false
 };
 const icons = {AI:"✧",Głos:"♫",Wizja:"◎",Robot:"⌘",Narzędzia:"⚙"};
 const titles = {
