@@ -215,3 +215,9 @@ button:disabled{opacity:.55;cursor:not-allowed}
 
 /* Rozszerzony podgląd wszystkich głównych grup stawów */
 .motion-joints{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font:11px/1.8 ui-monospace,monospace;overflow-wrap:anywhere}
+
+/* Minimalistyczny tryb mocap: wyłącznie punkty na czarnym tle */
+.camera-stage.dots-only{background:#000}
+.camera-stage.dots-only video{visibility:hidden}
+.camera-stage.dots-only canvas{background:#000}
+#motion-view-mode{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:9px;font:inherit;width:100%}
