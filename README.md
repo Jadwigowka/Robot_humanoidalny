@@ -88,9 +88,9 @@ Otwórz `http://127.0.0.1:8765`. Panel działa lokalnie i łączy funkcje projek
 - **Kamera i wizja** — podgląd z kamery w przeglądarce; pojedyncza klatka jest wysyłana do Gemini Vision dopiero po naciśnięciu przycisku analizy.
 - **Pamięć robota** — przegląd i zapisywanie faktów w lokalnej bazie SQLite oraz czyszczenie historii rozmów.
 - **Sterowanie robotem** — BLE, ruch silników, STOP, 15 wzorów mimiki i kierunek spojrzenia.
-- **Marketplace** — lokalny katalog oraz pobieranie pakietów z publicznego GitHuba; zarządzanie instalacją i uprawnieniami.
+- **Marketplace** — lokalny katalog, pobieranie pakietów z publicznego GitHuba, instalacja, uprawnienia oraz uruchamianie zatwierdzonych pluginów w osobnych procesach Pythona.
 
-Panel nie uruchamia automatycznie kodu pobranych pluginów. Instalacja, włączenie metadanych i przyznanie uprawnień nie oznaczają wykonania kodu rozszerzenia. Izolowany runtime pluginów pozostaje osobnym zadaniem — nie uruchamiamy niezaufanego kodu Pythona w procesie aplikacji.
+Pluginy mogą mieć punkt wejścia `main.py` i być wywoływane przez JSON API. Uruchomienie wymaga osobnego, jawnego zatwierdzenia zaufania. Kod działa w osobnym procesie z limitami czasu i zasobów. To nie jest pełny sandbox: proces nadal działa z uprawnieniami użytkownika, dlatego uruchamiaj wyłącznie przejrzany kod. Szczegóły protokołu opisuje `documentation/Marketplace.md`.
 
 ### Wymagania poszczególnych funkcji
 
