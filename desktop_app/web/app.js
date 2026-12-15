@@ -1,7 +1,10 @@
 const $ = (selector) => document.querySelector(selector);
 const state = {
   marketplace: [], installed: [], motorTimer: null, activeMotor: null,
-  cameraStream: null, cameraBusy: false
+  cameraStream: null, cameraBusy: false,
+  motionTask: null, motionFrame: null, motionActive: false,
+  motionBusy: false, motionLastSent: {}, motionLastSentAt: 0,
+  motionLastPoseAt: 0, poseModule: null
 };
 const icons = {AI:"✧",Głos:"♫",Wizja:"◎",Robot:"⌘",Narzędzia:"⚙"};
 const titles = {
@@ -265,7 +268,8 @@ $("#camera-start").addEventListener("click",async()=>{
     $("#vision-result").textContent="Kamera aktywna. Podgląd pozostaje lokalny.";
   } catch(error) { toast("Nie można uruchomić kamery: "+error.message); }
 });
-$("#camera-stop").addEventListener("click",()=>{
+$("#camera-stop").addEventListener("click",async()=>{
+  await stopMotionTracking(true,"Kamera została wyłączona.");
   if(state.cameraStream) state.cameraStream.getTracks().forEach(track=>track.stop());
   state.cameraStream=null; $("#camera-preview").srcObject=null;
   $("#vision-result").textContent="Kamera jest wyłączona.";
@@ -286,6 +290,184 @@ $("#camera-analyze").addEventListener("click",async()=>{
   } catch(error) { $("#vision-result").textContent=error.message; }
   finally { state.cameraBusy=false; }
 });
+
+async function loadPoseModel() {
+  if(state.poseModule) return state.poseModule;
+  const moduleUrl="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
+  const vision=await import(moduleUrl);
+  const fileset=await vision.FilesetResolver.forVisionTasks(
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+  );
+  state.poseModule=await vision.PoseLandmarker.createFromOptions(fileset,{
+    baseOptions:{
+      modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task"
+    },
+    runningMode:"VIDEO",
+    numPoses:1,
+    minPoseDetectionConfidence:0.6,
+    minPosePresenceConfidence:0.6,
+    minTrackingConfidence:0.6
+  });
+  return state.poseModule;
+}
+function poseAngle(a,b,c) {
+  const first=[a.x-b.x,a.y-b.y], second=[c.x-b.x,c.y-b.y];
+  const lengthA=Math.hypot(first[0],first[1]), lengthB=Math.hypot(second[0],second[1]);
+  if(!lengthA||!lengthB) return null;
+  const cosine=Math.max(-1,Math.min(1,(first[0]*second[0]+first[1]*second[1])/(lengthA*lengthB)));
+  return Math.acos(cosine)*180/Math.PI;
+}
+function mapPoseAngle(value,min,max) {
+  const ratio=Math.max(0,Math.min(1,value/180));
+  return Math.round(min+ratio*(max-min));
+}
+function drawPose(landmarks) {
+  const canvas=$("#pose-overlay"), video=$("#camera-preview");
+  if(!canvas||!video.videoWidth) return;
+  canvas.width=video.videoWidth; canvas.height=video.videoHeight;
+  const ctx=canvas.getContext("2d");
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const links=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24]];
+  ctx.lineWidth=Math.max(2,canvas.width/320);
+  ctx.strokeStyle="#73d6ad";
+  for(const [a,b] of links) {
+    if((landmarks[a].visibility??1)<0.45||(landmarks[b].visibility??1)<0.45) continue;
+    ctx.beginPath(); ctx.moveTo(landmarks[a].x*canvas.width,landmarks[a].y*canvas.height);
+    ctx.lineTo(landmarks[b].x*canvas.width,landmarks[b].y*canvas.height); ctx.stroke();
+  }
+  ctx.fillStyle="#8eb5ff";
+  for(const index of [11,12,13,14,15,16,23,24]) {
+    const point=landmarks[index];
+    if((point.visibility??1)<0.45) continue;
+    ctx.beginPath(); ctx.arc(point.x*canvas.width,point.y*canvas.height,Math.max(3,canvas.width/180),0,Math.PI*2); ctx.fill();
+  }
+}
+function buildPoseCommands(landmarks) {
+  const min=Number($("#motion-min-angle").value), max=Number($("#motion-max-angle").value);
+  if(!Number.isFinite(min)||!Number.isFinite(max)||min < -90||max > 90||min>=max) {
+    throw new Error("Zakres kątów musi być rosnący i mieścić się w -90..90.");
+  }
+  const commands=[];
+  const sides=[
+    {name:"lewe",channel:4,shoulder:11,elbow:13,wrist:15,hip:23},
+    {name:"prawe",channel:3,shoulder:12,elbow:14,wrist:16,hip:24}
+  ];
+  for(const side of sides) {
+    const points=[landmarks[side.shoulder],landmarks[side.elbow],landmarks[side.wrist],landmarks[side.hip]];
+    if(points.some(point=>(point.visibility??1)<0.6)) continue;
+    const shoulderAngle=poseAngle(points[3],points[0],points[1]);
+    const elbowAngle=poseAngle(points[0],points[1],points[2]);
+    if(shoulderAngle===null||elbowAngle===null) continue;
+    commands.push(
+      {target:side.channel,motor:0,angle:mapPoseAngle(shoulderAngle,min,max)},
+      {target:side.channel,motor:3,angle:mapPoseAngle(elbowAngle,min,max)}
+    );
+  }
+  return commands;
+}
+async function stopMotionTracking(sendStop=true,message="Motion Tracking zatrzymany.") {
+  const wasActive=state.motionActive;
+  state.motionActive=false;
+  if(state.motionFrame!==null) cancelAnimationFrame(state.motionFrame);
+  state.motionFrame=null;
+  if(state.motionTask) {
+    try { state.motionTask.close(); } catch {}
+    state.motionTask=null;
+  }
+  const canvas=$("#pose-overlay");
+  if(canvas) canvas.getContext("2d")?.clearRect(0,0,canvas.width,canvas.height);
+  $("#motion-start").disabled=false;
+  $("#motion-stop").disabled=true;
+  $("#motion-status").textContent=message;
+  if(wasActive&&sendStop) {
+    try { await post("/api/robot/stop",{}); }
+    catch(error) { $("#motion-status").textContent+=" STOP: "+error.message; }
+  }
+}
+async function motionTrackingFrame() {
+  if(!state.motionActive||!state.motionTask) return;
+  state.motionFrame=requestAnimationFrame(motionTrackingFrame);
+  const video=$("#camera-preview");
+  if(video.readyState<2||video.currentTime===state.motionLastVideoTime) return;
+  state.motionLastVideoTime=video.currentTime;
+  let result;
+  try { result=state.motionTask.detectForVideo(video,performance.now()); }
+  catch(error) {
+    await stopMotionTracking(true,"Błąd detekcji pozy: "+error.message);
+    return;
+  }
+  const landmarks=result.landmarks?.[0];
+  if(!landmarks) {
+    if(Date.now()-state.motionLastPoseAt>1000) {
+      await stopMotionTracking(true,"Nie wykryto sylwetki przez ponad sekundę. Silniki zatrzymane.");
+    } else {
+      $("#motion-status").textContent="Szukam sylwetki…";
+    }
+    return;
+  }
+  state.motionLastPoseAt=Date.now();
+  drawPose(landmarks);
+  if(state.motionBusy||Date.now()-state.motionLastSentAt<220) return;
+  let commands;
+  try { commands=buildPoseCommands(landmarks); }
+  catch(error) {
+    await stopMotionTracking(true,error.message);
+    return;
+  }
+  commands=commands.filter(item=>{
+    const key=item.target+":"+item.motor;
+    return state.motionLastSent[key]===undefined||Math.abs(state.motionLastSent[key]-item.angle)>=3;
+  });
+  if(!commands.length) return;
+  state.motionBusy=true;
+  state.motionLastSentAt=Date.now();
+  try {
+    await post("/api/robot/motion/pose",{commands});
+    for(const item of commands) state.motionLastSent[item.target+":"+item.motor]=item.angle;
+    $("#motion-status").textContent="Śledzę ruch. Sterowanie barkami i łokciami aktywne.";
+  } catch(error) {
+    await stopMotionTracking(true,"Sterowanie przerwane: "+error.message);
+  } finally { state.motionBusy=false; }
+}
+$("#motion-start").addEventListener("click",async()=>{
+  if(state.motionActive) return;
+  if(!state.cameraStream||$("#camera-preview").readyState<2) {
+    toast("Najpierw włącz kamerę i poczekaj na obraz.");
+    return;
+  }
+  if(!$("#motion-consent").checked) {
+    toast("Potwierdź zgodę na fizyczny ruch robota.");
+    return;
+  }
+  const min=Number($("#motion-min-angle").value), max=Number($("#motion-max-angle").value);
+  if(!Number.isFinite(min)||!Number.isFinite(max)||min < -90||max > 90||min>=max) {
+    toast("Nieprawidłowy zakres kątów silników.");
+    return;
+  }
+  $("#motion-start").disabled=true;
+  $("#motion-status").textContent="Sprawdzam połączenie z robotem…";
+  try {
+    const robot=await api("/api/robot/status");
+    if(!robot.connected) throw new Error("Najpierw połącz robota z hubem w panelu Sterowanie ręczne.");
+    $("#motion-status").textContent="Ładowanie modelu pozy (wymaga internetu przy pierwszym uruchomieniu)…";
+    state.motionTask=await loadPoseModel();
+    state.motionLastSent={};
+    state.motionLastSentAt=0;
+    state.motionLastPoseAt=Date.now();
+    state.motionLastVideoTime=-1;
+    state.motionActive=true;
+    $("#motion-stop").disabled=false;
+    $("#motion-status").textContent="Model gotowy. Pokaż górną część ciała kamerze.";
+    state.motionFrame=requestAnimationFrame(motionTrackingFrame);
+  } catch(error) {
+    $("#motion-start").disabled=false;
+    $("#motion-status").textContent="Nie udało się uruchomić śledzenia: "+error.message;
+    toast(error.message);
+    if(state.motionTask) { try { state.motionTask.close(); } catch {} state.motionTask=null; }
+  }
+});
+$("#motion-stop").addEventListener("click",()=>stopMotionTracking(true));
+
 $("#memory-form").addEventListener("submit",async event=>{
   event.preventDefault();
   const content=$("#memory-input").value.trim();
@@ -330,6 +512,6 @@ document.addEventListener("pointercancel",stopActiveMotor);
 window.addEventListener("blur",stopActiveMotor);
 window.addEventListener("beforeunload",()=>{
   if(state.cameraStream) state.cameraStream.getTracks().forEach(track=>track.stop());
-  if(state.activeMotor) navigator.sendBeacon("/api/robot/stop",new Blob(["{}"],{type:"application/json"}));
+  if(state.activeMotor||state.motionActive) navigator.sendBeacon("/api/robot/stop",new Blob(["{}"],{type:"application/json"}));
 });
 refresh().catch(error=>{$("#connection").textContent="Brak połączenia";toast(error.message);});
