@@ -6,7 +6,7 @@ const state = {
 const icons = {AI:"✧",Głos:"♫",Wizja:"◎",Robot:"⌘",Narzędzia:"⚙"};
 const titles = {
   dashboard:"Pulpit", ai:"Rozmowa AI", voice:"Głos i języki",
-  vision:"Kamera i wizja", memory:"Pamięć robota", marketplace:"Marketplace",
+  vision:"Kamera i wizja", memory:"Pamięć robota", behaviors:"Zachowania AI", marketplace:"Marketplace",
   manual:"Sterowanie ręczne", plugins:"Moje pluginy", about:"Informacje"
 };
 function escapeHtml(value) {
@@ -41,6 +41,7 @@ function switchView(name) {
   if(name==="ai") loadAIStatus();
   if(name==="voice") loadAIStatus();
   if(name==="memory") loadMemory();
+  if(name==="behaviors") loadBehaviors();
 }
 async function loadRobotStatus() {
   try {
@@ -111,6 +112,14 @@ async function loadMemory() {
       `<article class="memory-item"><strong>${escapeHtml(category)}</strong><p>${escapeHtml(content)}</p></article>`).join("") || '<p class="muted">Brak zapisanych faktów.</p>';
     $("#memory-history").innerHTML=data.recent_messages.map(([role,content])=>
       `<article class="memory-item"><strong>${role==="user"?"Użytkownik":"Robot"}</strong><p>${escapeHtml(content)}</p></article>`).join("") || '<p class="muted">Brak historii.</p>';
+  } catch(error) { toast(error.message); }
+}
+async function loadBehaviors() {
+  try {
+    const pair = await Promise.all([api("/api/personality"), api("/api/skills")]);
+    $("#personality-profile").value = pair[0].profile;
+    $("#proactive-enabled").checked = pair[0].proactive_enabled;
+    $("#skill-list").innerHTML = pair[1].skills.map(skill => "<article class=\"memory-item\"><strong>" + escapeHtml(skill.name) + "</strong><p>" + escapeHtml(skill.description) + " · " + skill.steps.length + " kroków</p></article>").join("") || '<p class="muted">Brak zapisanych umiejętności.</p>';
   } catch(error) { toast(error.message); }
 }
 async function refresh() {
@@ -285,6 +294,10 @@ $("#memory-reset").addEventListener("click",async()=>{
   try { await post("/api/ai/reset"); toast("Wyczyszczono historię."); await loadMemory(); }
   catch(error) { toast(error.message); }
 });
+$("#personality-save").addEventListener("click", async () => { try { await post("/api/personality/profile", {profile:$("#personality-profile").value}); toast("Zapisano osobowość AI."); } catch(error) { toast(error.message); } });
+$("#proactive-save").addEventListener("click", async () => { try { await post("/api/personality/proactive", {enabled:$("#proactive-enabled").checked}); toast("Zapisano ustawienie."); } catch(error) { toast(error.message); } });
+$("#visual-run").addEventListener("click", async () => { try { const program=JSON.parse($("#visual-program").value); const result=await post("/api/visual-programming/simulate", {program,distance_cm:Number($("#visual-distance").value)}); $("#visual-output").textContent=JSON.stringify(result.result,null,2); } catch(error) { $("#visual-output").textContent="Błąd: "+error.message; } });
+$("#skill-save").addEventListener("click", async () => { try { const steps=JSON.parse($("#skill-steps").value); await post("/api/skills/save", {name:$("#skill-name").value,description:$("#skill-description").value,steps}); toast("Zapisano demonstrację. Nie jest wykonywalna."); await loadBehaviors(); } catch(error) { toast(error.message); } });
 let searchTimer;
 $("#search").addEventListener("input",()=>{
   clearTimeout(searchTimer);
