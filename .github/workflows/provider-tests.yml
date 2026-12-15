@@ -1,10 +1,11 @@
-name: Provider manager tests
+name: Provider and plugin tests
 
 on:
   push:
     branches:
       - feature/multi-ai-providers
       - feature/multilingual-tts
+      - feature/plugin-platform-marketplace
       - fix/audit-bugs
   pull_request:
     branches:
@@ -28,3 +29,5 @@ jobs:
         run: python -m pytest -q tests/test_emotions.py
       - name: Test multilingual TTS fallback
         run: python -m pytest -q tests/test_tts.py
+      - name: Test plugin marketplace manager
+        run: python -m pytest -q tests/test_plugin_manager.py
