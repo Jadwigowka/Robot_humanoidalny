@@ -118,7 +118,26 @@
       <section id="view-behaviors" class="view hidden">
         <div class="section-heading"><div><span class="eyebrow">PERSONALITY / AUTOMATION</span><h2>Zachowania AI</h2><p class="muted">Osobowość, inicjowanie rozmowy, symulator blokowy i biblioteka umiejętności.</p></div></div>
         <article class="motor-panel"><h3>Osobowość</h3><label>Profil<select id="personality-profile"><option value="neutral">Neutralny</option><option value="friendly">Przyjazny</option><option value="curious">Dociekliwy</option><option value="formal">Formalny</option><option value="playful">Żartobliwy</option></select></label><button class="action" id="personality-save">Zapisz profil</button><label class="inline-check"><input id="proactive-enabled" type="checkbox"> Pozwól robotowi samodzielnie inicjować rozmowę</label><p class="muted">Domyślnie wyłączone. Wymaga 5 minut bezczynności i respektuje ciszę nocną 22:00–08:00. Automatyczny wyzwalacz zdarzeń nie jest jeszcze podłączony.</p><button class="action secondary" id="proactive-save">Zapisz ustawienie</button></article>
-        <article class="motor-panel"><h3>Programowanie blokowe — symulator</h3><p class="muted">Program w formacie JSON. Symulacja nie steruje silnikami.</p><textarea id="visual-program" rows="7">[{"type":"start"},{"type":"if_distance_below","cm":20},{"type":"set_emotion","emotion":"surprised"},{"type":"stop"}]</textarea><label>Odległość testowa (cm)<input id="visual-distance" type="number" min="1" max="500" value="10"></label><button class="action" id="visual-run">Uruchom symulację</button><pre id="visual-output" class="plugin-output">Wynik pojawi się tutaj.</pre></article>
+        <article class="motor-panel block-editor-panel">
+          <h3>Programowanie blokowe</h3>
+          <p class="muted">Układaj bloki i uruchamiaj program w symulatorze. Ten tryb nie wysyła komend do silników.</p>
+          <div class="block-editor-toolbar">
+            <label>Odległość testowa (cm)<input id="visual-distance" type="number" min="1" max="500" value="10"></label>
+            <button class="action" id="visual-run">Uruchom symulację</button>
+            <button class="action secondary" id="visual-reset">Przywróć przykład</button>
+          </div>
+          <xml id="blockly-toolbox" style="display:none">
+            <category name="Sterowanie" categorystyle="logic_category">
+              <block type="robot_start"></block><block type="robot_wait"></block><block type="robot_if_distance"></block><block type="robot_stop"></block>
+            </category>
+            <category name="AI i emocje" categorystyle="colour_category">
+              <block type="robot_emotion"></block>
+            </category>
+          </xml>
+          <div id="blockly-workspace" class="blockly-workspace" aria-label="Edytor programu blokowego"></div>
+          <textarea id="visual-program" class="hidden" rows="5">[{"type":"start"},{"type":"if_distance_below","cm":20},{"type":"set_emotion","emotion":"surprised"},{"type":"stop"}]</textarea>
+          <pre id="visual-output" class="plugin-output">Wynik symulacji pojawi się tutaj.</pre>
+        </article>
         <article class="motor-panel"><h3>Biblioteka umiejętności</h3><p class="muted">Zapisuje demonstracje jako dane. Nie wykonuje ich na robocie.</p><label>Nazwa<input id="skill-name" maxlength="60" placeholder="np. powitanie"></label><label>Opis<input id="skill-description" maxlength="500"></label><label>Kroki JSON<textarea id="skill-steps" rows="4">[{"action":"emotion","emotion":"happy"}]</textarea></label><button class="action" id="skill-save">Zapisz demonstrację</button><div id="skill-list" class="memory-list"></div></article>
       </section>
       <section id="view-plugins" class="view hidden">
@@ -133,6 +152,8 @@
     </main>
   </div>
   <div id="toast" class="toast" role="status"></div>
+  <script src="https://unpkg.com/blockly@11.2.2/blockly.min.js"></script>
+  <script src="/blockly.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>
