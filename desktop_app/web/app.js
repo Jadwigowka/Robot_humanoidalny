@@ -540,13 +540,18 @@ function drawPose(landmarks,hands=[],face=null) {
     canvas.height=video.videoHeight;
   }
   const ctx=canvas.getContext("2d");
+  const dotsOnly=$("#motion-view-mode")?.value==="dots";
   ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(dotsOnly) {
+    ctx.fillStyle="#000000";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+  }
   const visible=point=>(point?.visibility??1)>=0.5;
   const px=point=>point.x*canvas.width, py=point=>point.y*canvas.height;
   ctx.lineWidth=Math.max(2,canvas.width/420);
   ctx.lineCap="round";
   ctx.strokeStyle="#73d6ad";
-  for(const [a,b] of POSE_CONNECTIONS) {
+  if(!dotsOnly) for(const [a,b] of POSE_CONNECTIONS) {
     if(!visible(landmarks[a])||!visible(landmarks[b])) continue;
     ctx.beginPath();
     ctx.moveTo(px(landmarks[a]),py(landmarks[a]));
@@ -566,7 +571,7 @@ function drawPose(landmarks,hands=[],face=null) {
   ctx.strokeStyle="#f2bd72";
   ctx.fillStyle="#ffd49a";
   for(const hand of hands) {
-    for(const [a,b] of HAND_CONNECTIONS) {
+    if(!dotsOnly) for(const [a,b] of HAND_CONNECTIONS) {
       if(!hand[a]||!hand[b]) continue;
       ctx.beginPath();
       ctx.moveTo(px(hand[a]),py(hand[a]));
@@ -584,7 +589,7 @@ function drawPose(landmarks,hands=[],face=null) {
   if(face?.length) {
     ctx.lineWidth=Math.max(1,canvas.width/1000);
     ctx.strokeStyle="rgba(115,190,255,0.38)";
-    for(const edge of state.faceConnections) {
+    if(!dotsOnly) for(const edge of state.faceConnections) {
       const from=face[edge.start], to=face[edge.end];
       if(!from||!to) continue;
       ctx.beginPath();
@@ -821,6 +826,9 @@ $("#motion-start").addEventListener("click",async()=>{
   const input=$("#"+id), output=input?.parentElement.querySelector("output");
   if(!input||!output) return;
   input.addEventListener("input",()=>output.value=Number(input.value).toFixed(2));
+});
+$("#motion-view-mode").addEventListener("change",event=>{
+  $(".camera-stage")?.classList.toggle("dots-only",event.target.value==="dots");
 });
 $("#motion-stop").addEventListener("click",()=>stopMotionTracking(true));
 
