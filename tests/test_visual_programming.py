@@ -1,3 +1,6 @@
+import re
+from pathlib import Path
+
 import pytest
 
 from desktop_app.visual_programming import simulate_program, validate_program
@@ -85,3 +88,36 @@ def test_program_limits_nesting_depth():
         nested = [{"type": "repeat", "times": 1, "body": nested}]
     with pytest.raises(ValueError):
         validate_program([{"type": "start"}] + nested)
+
+
+
+def test_emotion_dashboard_matches_all_firmware_emotions():
+    root = Path(__file__).resolve().parents[1]
+    html = (root / "desktop_app" / "web" / "index.html").read_text(encoding="utf-8")
+    bridge = (root / "bridge_pc.py").read_text(encoding="utf-8")
+    expected = [
+        "zlosc", "radosc", "smutek", "zdziwienie", "zauroczenie",
+        "strach", "wstret", "wstyd", "zazdrosc", "duma", "ulga",
+        "nadzieja", "rozczarowanie", "ekscytacja", "nostalgia",
+    ]
+    emotion_view = html.split('<section id="view-emotions"', 1)[1].split("</section>", 1)[0]
+    displayed = re.findall(r'data-emotion="([^"]+)"', emotion_view)
+    assert displayed == expected
+    assert "EMOTION_CODES" in bridge
+
+
+def test_programming_workspace_has_both_editors_and_python_export():
+    root = Path(__file__).resolve().parents[1]
+    html = (root / "desktop_app" / "web" / "index.html").read_text(encoding="utf-8")
+    blockly = (root / "desktop_app" / "web" / "blockly.js").read_text(encoding="utf-8")
+    app = (root / "desktop_app" / "web" / "app.js").read_text(encoding="utf-8")
+    assert 'data-program-tab="blocks"' in html
+    assert 'data-program-tab="pybricks"' in html
+    assert 'id="program-panel-blocks"' in html
+    assert 'id="program-panel-pybricks"' in html
+    assert 'id="python-download"' in html
+    assert "function toPython()" in blockly
+    assert "robot.motor_target(" in blockly
+    assert 'function switchProgramTab(name)' in app
+    assert "loadIDEStatus();" in app
+    assert "nie jest to Pybricks MicroPython" in blockly
