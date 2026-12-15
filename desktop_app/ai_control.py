@@ -50,12 +50,31 @@ class AIControl:
         transcript, audio_data = await asyncio.to_thread(self.speech.listen_with_audio)
         if not transcript:
             return {"transcript": "", "response": "Nie rozpoznano wypowiedzi.", "execution": None}
-        result = await self.bridge.chat(transcript, audio_data=audio_data)
+        from ai.text_to_speech import TTS
+        from ai.voice_activity import SpeechInterrupt
+        monitor_stop = threading.Event()
+        detector = SpeechInterrupt(threshold=650, consecutive_frames=3)
+        monitor = threading.Thread(
+            target=detector.monitor_microphone,
+            args=(monitor_stop, TTS.is_speaking, TTS.stop, self.speech.microphone_index),
+            name="robot-speech-interrupt",
+            daemon=True,
+        )
+        monitor.start()
+        try:
+            result = await self.bridge.chat(transcript, audio_data=audio_data)
+        finally:
+            monitor_stop.set()
+            monitor.join(timeout=1)
         result["transcript"] = transcript
         return result
 
     def voice(self, language="auto", provider="auto"):
         return self._run(self._voice(str(language), str(provider)), timeout=120)
+
+    def stop_speech(self):
+        from ai.text_to_speech import TTS
+        return TTS.stop()
 
     async def _vision(self, encoded_image, prompt):
         await self._ensure_initialized()

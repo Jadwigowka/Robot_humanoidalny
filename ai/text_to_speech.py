@@ -72,6 +72,9 @@ class TTS:
     _lock = threading.RLock()
     _engine = None
     _config = None
+    _state_lock = threading.RLock()
+    _playback_process = None
+    _speaking = threading.Event()
 
     @classmethod
     def _load_config(cls):
@@ -133,10 +136,70 @@ class TTS:
         if selected == "auto": selected = cls.detect_language(text)
         return LANGUAGE_ALIASES.get(str(selected).lower(),str(selected).lower())
 
-    @staticmethod
-    def _play(path):
-        from playsound import playsound
-        playsound(path,block=True)
+    @classmethod
+    def _play(cls, path):
+        """Odtwarza audio procesem, który można zakończyć przez TTS.stop()."""
+        suffix = Path(path).suffix.lower()
+        commands = []
+        if shutil.which("ffplay"):
+            commands.append([shutil.which("ffplay"), "-nodisp", "-autoexit", "-loglevel", "quiet", path])
+        if suffix == ".wav":
+            for executable in ("aplay", "paplay", "afplay"):
+                if shutil.which(executable):
+                    commands.append([shutil.which(executable), path])
+        elif suffix == ".mp3":
+            for executable in ("mpg123", "afplay"):
+                if shutil.which(executable):
+                    commands.append([shutil.which(executable), path])
+        if not commands:
+            from playsound import playsound
+            playsound(path, block=True)
+            return
+        last_error = None
+        for command in commands:
+            process = None
+            try:
+                process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                with cls._state_lock:
+                    cls._playback_process = process
+                code = process.wait()
+                if code == 0:
+                    return
+                last_error = TTSError("Odtwarzacz audio zakończył pracę z kodem {}.".format(code))
+            except OSError as error:
+                last_error = error
+            finally:
+                with cls._state_lock:
+                    if cls._playback_process is process:
+                        cls._playback_process = None
+        if last_error:
+            raise TTSError("Nie udało się odtworzyć audio: {}".format(last_error))
+
+    @classmethod
+    def is_speaking(cls):
+        return cls._speaking.is_set()
+
+    @classmethod
+    def stop(cls):
+        """Przerywa odtwarzanie audio; nie czeka na blokadę całego TTS."""
+        stopped = False
+        with cls._state_lock:
+            process = cls._playback_process
+            engine = cls._engine
+        if process is not None and process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                process.kill()
+            stopped = True
+        if engine is not None:
+            try:
+                engine.stop()
+                stopped = True
+            except Exception:
+                pass
+        return {"stopped": stopped}
 
     @classmethod
     def _speak_espeak(cls,text,language,rate,volume):
@@ -225,7 +288,8 @@ class TTS:
 
     @classmethod
     def say(cls,text,language=None,volume=None,speech_rate=None,provider=None):
-        if not str(text or "").strip(): return {"spoken":False,"provider":None,"language":None}
+        if not str(text or "").strip():
+            return {"spoken":False,"provider":None,"language":None}
         with cls._lock:
             cfg=cls._load_config(); lang=cls._language(text,language)
             selected=(provider or cfg.get("provider","auto")).lower()
@@ -233,18 +297,23 @@ class TTS:
             order += cfg.get("fallback",[])
             rate=int(speech_rate or cfg.get("rate",150)); level=float(cfg.get("volume",1.0) if volume is None else volume)
             errors=[]
-            for name in dict.fromkeys(order):
-                try:
-                    if lang in TEXT_ONLY_LANGUAGES and name not in {"edge-tts","gtts"}: continue
-                    if name=="piper": cls._speak_piper(str(text),lang,rate,level)
-                    elif name=="espeak-ng": cls._speak_espeak(str(text),lang,rate,level)
-                    elif name=="pyttsx3": cls._speak_pyttsx3(str(text),lang,rate,level)
-                    elif name=="edge-tts": cls._speak_edge(str(text),lang,rate,level)
-                    elif name=="gtts": cls._speak_gtts(str(text),lang,rate,level)
-                    else: continue
-                    return {"spoken":True,"provider":name,"language":lang,"approximation":lang in ESPEAK_APPROX and name=="espeak-ng"}
-                except Exception as error: errors.append(f"{name}: {error}")
-            raise TTSError("Żaden TTS nie zadziałał. "+" | ".join(errors))
+            cls._speaking.set()
+            try:
+                for name in dict.fromkeys(order):
+                    try:
+                        if lang in TEXT_ONLY_LANGUAGES and name not in {"edge-tts","gtts"}: continue
+                        if name=="piper": cls._speak_piper(str(text),lang,rate,level)
+                        elif name=="espeak-ng": cls._speak_espeak(str(text),lang,rate,level)
+                        elif name=="pyttsx3": cls._speak_pyttsx3(str(text),lang,rate,level)
+                        elif name=="edge-tts": cls._speak_edge(str(text),lang,rate,level)
+                        elif name=="gtts": cls._speak_gtts(str(text),lang,rate,level)
+                        else: continue
+                        return {"spoken":True,"provider":name,"language":lang,"approximation":lang in ESPEAK_APPROX and name=="espeak-ng"}
+                    except Exception as error:
+                        errors.append("{}: {}".format(name,error))
+                raise TTSError("Żaden TTS nie zadziałał. "+" | ".join(errors))
+            finally:
+                cls._speaking.clear()
 
     @classmethod
     def languages(cls):
@@ -270,7 +339,3 @@ class TTS:
             "pyttsx3":importlib.util.find_spec("pyttsx3") is not None,"edge-tts":importlib.util.find_spec("edge_tts") is not None,
             "gtts":importlib.util.find_spec("gtts") is not None},
             "piper_models":list(cfg.get("piper_models",{})), "local_languages":cls.languages()}
-    @classmethod
-    def stop(cls):
-        with cls._lock:
-            if cls._engine is not None: cls._engine.stop()
