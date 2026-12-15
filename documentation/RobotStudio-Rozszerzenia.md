@@ -22,7 +22,11 @@ Ten etap dodaje testowalne fundamenty dla kolejnych funkcji platformy.
 
 ## Ograniczenia
 Rozpoznawanie twarzy i emocji głosowych wymagają osobnych modeli, kalibracji oraz jawnych zgód. Nie są deklarowane jako gotowe przez same moduły fundamentowe. Diagnostyka fizycznych czujników wymaga implementacji protokołu telemetrii firmware.
-\n\n## Ręczne przerwanie TTS\nPanel Głos udostępnia przycisk „Przerwij wypowiedź”, podłączony do \`POST /api/ai/tts/stop\`. Zatrzymanie nie czeka na blokadę syntezy, więc może działać podczas trwającego odtwarzania.\n
+
+
+## Ręczne przerwanie TTS
+Panel Głos udostępnia przycisk „Przerwij wypowiedź”, podłączony do `POST /api/ai/tts/stop`. Zatrzymanie nie czeka na blokadę syntezy, więc może działać podczas trwającego odtwarzania.
+
 
 ## Motion Tracking — naśladowanie ruchów
 Panel Kamera i wizja udostępnia opcjonalny Motion Tracking oparty na MediaPipe Pose Landmarker. Model jest ładowany w przeglądarce z CDN przy pierwszym uruchomieniu; obraz z kamery pozostaje w przeglądarce, a do lokalnego API wysyłane są wyłącznie kąty stawów. Funkcja wymaga połączenia z głównym hubem, włączonej kamery i jawnego potwierdzenia użytkownika.
