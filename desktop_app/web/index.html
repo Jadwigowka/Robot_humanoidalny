@@ -158,6 +158,14 @@
             <label class="inline-check"><input id="motion-invert-right" type="checkbox"> Odwróć prawe ramię</label>
           </div>
           <div class="motion-settings">
+            <label>Tryb podglądu
+              <select id="motion-view-mode">
+                <option value="skeleton">Szkielet + obraz z kamery</option>
+                <option value="dots">Same punkty na czarnym tle</option>
+              </select>
+            </label>
+          </div>
+          <div class="motion-settings">
             <label class="motion-slider">Wygładzanie ruchu <input id="motion-smoothing" type="range" min="0.1" max="1" step="0.05" value="0.35"><output for="motion-smoothing">0.35</output></label>
             <label class="motion-slider">Próg pewności punktów <input id="motion-confidence" type="range" min="0.3" max="0.9" step="0.05" value="0.6"><output for="motion-confidence">0.60</output></label>
           </div>
