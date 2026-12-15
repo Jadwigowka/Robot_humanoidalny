@@ -119,6 +119,8 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
             self._json({"ok": False, "error": f"Błąd operacji na plikach lub połączeniu: {error}"}, 500)
         except (ValueError, RuntimeError, TimeoutError, ConnectionError, ImportError) as error:
             self._json({"ok": False, "error": str(error)}, 400)
+        except Exception as error:
+            self._json({"ok": False, "error": "Nieoczekiwany błąd: {}".format(error)}, 500)
 
     def _static(self, request_path):
         relative = "index.html" if request_path in ("", "/") else request_path.lstrip("/")
