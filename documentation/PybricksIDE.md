@@ -87,4 +87,19 @@ Pole `physical_approval` musi mieć wartość `true`, jeżeli program zawiera ru
 
 ## Stan
 
-Etap 2: dodano kompilację Pybricks Code, serwowanie pod ścieżką `/ide/` oraz osadzony widok w panelu Robot Studio. Kompilacja jest sprawdzana w GitHub Actions. Nadal nie ma adaptera do własnego protokołu wielohubowego humanoida; natywne połączenia Pybricks nie sterują tym robotem.
+Pybricks Code jest osadzony pod `/ide/`; panel Robot Studio udostępnia odświeżanie widoku, tryb pełnoekranowy i otwarcie IDE w osobnej karcie. Edytor blokowy Robot Studio obsługuje zagnieżdżone warunki, pętle, emocje, spojrzenie oraz symulowane pozycje silników, a projekty można importować i eksportować jako XML. Symulacja blokowa nie steruje fizycznym robotem. Nie ma jeszcze mostu, który przenosiłby program z Blockly do edytora Pybricks lub przechwytywał jego przycisk Run. Adapter `/api/ide/execute` przyjmuje wyłącznie walidowane operacje JSON — nie wykonuje kodu Python z Pybricks Code. Natywne połączenia Pybricks nie sterują własnym protokołem pięciu hubów humanoida.
+
+
+## Ulepszony edytor Blockly
+
+Edytor blokowy zapisuje XML lokalnie w przeglądarce i udostępnia import oraz eksport pliku XML. Obsługuje:
+- pojedynczy blok startu;
+- pauzę;
+- warunek odległości z osobnymi gałęziami „wykonaj” i „w przeciwnym razie”;
+- pętlę z ograniczoną liczbą powtórzeń;
+- pełną listę emocji obsługiwaną przez firmware;
+- kierunek spojrzenia;
+- pozycjonowanie barku lub łokcia wyłącznie w symulatorze;
+- zatrzymanie programu.
+
+Walidator serwerowy kontroluje liczbę bloków, głębokość zagnieżdżenia, zakresy liczbowe i limity pętli. Symulator wykonuje tylko wybraną gałąź warunku i rozwija pętle do śladu kroków. Żaden blok nie wysyła poleceń do silników.
