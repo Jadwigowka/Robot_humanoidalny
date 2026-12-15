@@ -1,0 +1,1 @@
+{"id":"face-memory","name":"Face Memory","version":"0.1.0","description":"Pakiet demonstracyjny dla lokalnej pamięci rozpoznanych, świadomie dodanych znajomych.","category":"Wizja","permissions":["camera.read","memory.read","memory.write"]}

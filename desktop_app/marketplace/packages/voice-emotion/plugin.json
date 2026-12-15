@@ -1,0 +1,1 @@
+{"id":"voice-emotion","name":"Emotion Voice","version":"0.1.0","description":"Przykładowy pakiet rozszerzający konfigurację emocji i parametrów syntezy mowy.","category":"Głos","permissions":["microphone.read"]}

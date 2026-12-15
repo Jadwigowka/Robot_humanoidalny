@@ -1,0 +1,1 @@
+{"id":"conversation-memory","name":"Conversation Memory","version":"0.1.0","description":"Pakiet demonstracyjny dla zarządzania historią rozmów i zapisanymi faktami.","category":"AI","permissions":["memory.read","memory.write"]}

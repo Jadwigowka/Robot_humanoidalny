@@ -1,0 +1,1 @@
+{"id":"vision-objects","name":"Object Vision","version":"0.1.0","description":"Pakiet demonstracyjny dla przyszłego modułu rozpoznawania przedmiotów z kamery.","category":"Wizja","permissions":["camera.read"]}

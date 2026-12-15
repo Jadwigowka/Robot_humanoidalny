@@ -1,0 +1,59 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from desktop_app.plugin_manager import PluginError, PluginManager
+
+
+def make_manager(tmp_path):
+    root = Path(tmp_path) / "runtime"
+    manager = PluginManager(root)
+    package = manager.packages_dir / "test-plugin"
+    package.mkdir(parents=True)
+    manifest = {
+        "id": "test-plugin",
+        "name": "Test plugin",
+        "version": "1.0.0",
+        "description": "Plugin używany w testach.",
+        "category": "Narzędzia",
+        "permissions": ["robot.read"],
+    }
+    (package / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
+    manager.catalog_path.write_text(json.dumps({"plugins": [manifest]}), encoding="utf-8")
+    return manager
+
+
+def test_install_and_enable_requires_permission(tmp_path):
+    manager = make_manager(tmp_path)
+    manager.install("test-plugin")
+    with pytest.raises(PluginError, match="Brak zgody"):
+        manager.enable("test-plugin", [])
+    result = manager.enable("test-plugin", ["robot.read"])
+    assert result["enabled"] is True
+    assert manager.list_installed()[0]["granted_permissions"] == ["robot.read"]
+
+
+def test_disable_and_uninstall(tmp_path):
+    manager = make_manager(tmp_path)
+    manager.install("test-plugin")
+    manager.enable("test-plugin", ["robot.read"])
+    manager.disable("test-plugin")
+    assert manager.list_installed()[0]["enabled"] is False
+    manager.uninstall("test-plugin")
+    assert manager.list_installed() == []
+
+
+def test_unknown_plugin_cannot_be_installed(tmp_path):
+    manager = make_manager(tmp_path)
+    with pytest.raises(PluginError, match="lokalnym katalogu"):
+        manager.install("not-listed")
+
+
+def test_symlink_in_package_is_rejected(tmp_path):
+    manager = make_manager(tmp_path)
+    package = manager.packages_dir / "test-plugin"
+    target = package / "linked"
+    target.symlink_to(package / "plugin.json")
+    with pytest.raises(PluginError, match="dowiązań"):
+        manager.install("test-plugin")
