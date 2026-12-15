@@ -16,13 +16,16 @@
       <button class="nav" data-view="ai"><span>✧</span> Rozmowa AI</button>
       <button class="nav" data-view="voice"><span>♫</span> Głos i języki</button>
       <button class="nav" data-view="vision"><span>◎</span> Kamera i wizja</button>
-      <button class="nav" data-view="ide"><span>⌨</span> Programowanie Python</button>
       <button class="nav" data-view="memory"><span>▤</span> Pamięć robota</button>
       <button class="nav" data-view="marketplace"><span>▦</span> Marketplace <i class="nav-count" id="market-count">0</i></button>
+      <div class="nav-label">ROBOT</div>
+      <button class="nav" data-view="emotions"><span>♡</span> Emocje i mimika</button>
       <button class="nav" data-view="manual"><span>⌁</span> Sterowanie ręczne</button>
       <button class="nav" data-view="behaviors"><span>◇</span> Zachowania AI</button>
-      <button class="nav" data-view="plugins"><span>◈</span> Moje pluginy</button>
+      <div class="nav-label">PROGRAMOWANIE</div>
+      <button class="nav" data-view="ide"><span>⌨</span> Blockly / Python</button>
       <div class="nav-label">SYSTEM</div>
+      <button class="nav" data-view="plugins"><span>◈</span> Moje pluginy</button>
       <button class="nav" data-view="about"><span>⚙</span> Informacje</button>
       <div class="sidebar-bottom"><span class="status-dot"></span><span>Usługa lokalna</span><strong id="connection">Łączenie…</strong></div>
     </aside>
@@ -41,27 +44,77 @@
       </section>
       <section id="view-ide" class="view hidden">
         <div class="ide-heading">
-          <div><span class="eyebrow">PYTHON DEVELOPMENT</span><h2>Programowanie Python</h2>
-            <p class="muted">Oficjalny Pybricks Code, osadzony lokalnie w Robot Studio.</p>
+          <div><span class="eyebrow">PROGRAMMING WORKSPACE</span><h2>Programowanie robota</h2>
+            <p class="muted">Wybierz edytor. Blockly i Pybricks Code są dostępne w jednej zakładce.</p>
           </div>
-          <div class="ide-toolbar">
-            <button class="action secondary" id="ide-reload" type="button">Odśwież IDE</button>
-            <button class="action secondary" id="ide-fullscreen" type="button">Pełny ekran</button>
-            <a class="action secondary" id="ide-open" href="/ide/" target="_blank" rel="noopener">Otwórz osobno</a>
+          <div class="program-status"><span class="program-status-dot"></span> Dwa środowiska · jeden projekt</div>
+        </div>
+        <div class="program-tabs" role="tablist" aria-label="Edytory programowania">
+          <button class="program-tab active" id="tab-blocks" data-program-tab="blocks" role="tab" aria-selected="true" aria-controls="program-panel-blocks">Blockly</button>
+          <button class="program-tab" id="tab-pybricks" data-program-tab="pybricks" role="tab" aria-selected="false" aria-controls="program-panel-pybricks">Python · Pybricks Code</button>
+        </div>
+        <section id="program-panel-blocks" class="program-panel" role="tabpanel" aria-labelledby="tab-blocks">
+          <div class="program-panel-heading">
+            <div><h3>Edytor blokowy</h3><p class="muted">Buduj logikę, testuj warunki i generuj kod Python dla adaptera Robot Studio.</p></div>
+            <div class="block-editor-toolbar">
+              <label>Odległość testowa (cm)<input id="visual-distance" type="number" min="0" max="500" value="10"></label>
+              <button class="action" id="visual-run" type="button">Testuj program</button>
+              <button class="action secondary" id="visual-reset" type="button">Reset</button>
+              <button class="action secondary" id="visual-export" type="button">Eksport XML</button>
+              <button class="action secondary" id="visual-import" type="button">Import XML</button>
+              <input id="visual-import-file" type="file" accept=".xml,text/xml,application/xml" hidden>
+            </div>
           </div>
-        </div>
-        <div class="ide-statusbar">
-          <span id="ide-status" role="status" aria-live="polite">Sprawdzanie kompilacji IDE…</span>
-          <span id="ide-load-state" class="ide-load-state">IDE niezaładowane</span>
-        </div>
-        <div class="notice ide-notice"><strong>Ważne — wybór urządzenia</strong>
-          <p>Pybricks Code jest pełnym edytorem dla kompatybilnych hubów Pybricks. Nie jest to jeszcze edytor wykonujący kod na niestandardowym, sterowniku tego humanoida, który korzysta z pięciu hubów humanoida. Nie łącz ani nie uruchamiaj programu na humanoidzie przez natywny przycisk Run. Integracja z jego sterownikiem musi przechodzić przez adapter Robot Studio i osobne zabezpieczenia.</p>
-        </div>
-        <div class="ide-frame-wrap" id="ide-frame-wrap">
-          <div class="ide-loading" id="ide-loading">Ładowanie lokalnego Pybricks Code…</div>
-          <iframe id="pybricks-ide" src="about:blank" data-src="/ide/" title="Edytor Pybricks Code"
-            allow="usb; bluetooth; serial; hid" allowfullscreen loading="eager"></iframe>
-        </div>
+          <div class="blockly-shell">
+            <xml id="blockly-toolbox" style="display:none">
+              <category name="Start i sterowanie" categorystyle="logic_category">
+                <block type="robot_start"></block><block type="robot_wait"></block><block type="robot_if_distance"></block><block type="robot_repeat"></block><block type="robot_stop"></block>
+              </category>
+              <category name="Emocje i głowa" categorystyle="colour_category">
+                <block type="robot_emotion"></block><block type="robot_gaze"></block>
+              </category>
+              <category name="Ruch — symulacja" categorystyle="motion_category">
+                <block type="robot_motor_target"></block>
+              </category>
+            </xml>
+            <div id="blockly-workspace" class="blockly-workspace" aria-label="Edytor programu blokowego"></div>
+          </div>
+          <div class="program-lower-grid">
+            <article class="program-output-card">
+              <div class="program-card-heading"><h4>Wynik testu</h4><span class="subtle-tag">SYМULATOR</span></div>
+              <pre id="visual-output" class="plugin-output" aria-live="polite">Wynik symulacji pojawi się tutaj. Ruch silników nie jest wykonywany fizycznie.</pre>
+            </article>
+            <article class="program-output-card">
+              <div class="program-card-heading"><h4>Wygenerowany Python</h4><div class="inline-actions"><button class="action secondary" id="python-copy" type="button">Kopiuj</button><button class="action secondary" id="python-download" type="button">Pobierz .py</button></div></div>
+              <p class="code-warning">Kod jest przeznaczony dla adaptera Robot Studio na komputerze. Nie jest samodzielnym programem Pybricks MicroPython dla huba LEGO.</p>
+              <pre id="python-preview" class="python-preview">Kliknij „Generuj Python”, aby zobaczyć kod.</pre>
+              <button class="action secondary" id="python-generate" type="button">Generuj Python</button>
+            </article>
+          </div>
+          <p class="muted program-footnote">Blockly zapisuje układ lokalnie w przeglądarce. Program możesz eksportować jako XML. Ruch silników pozostaje symulowany; eksport kodu nie oznacza jeszcze możliwości uruchomienia go na humanoidzie.</p>
+        </section>
+        <section id="program-panel-pybricks" class="program-panel hidden" role="tabpanel" aria-labelledby="tab-pybricks">
+          <div class="ide-heading">
+            <div><h3>Pybricks Code</h3><p class="muted">Oryginalny edytor Pybricks dla kompatybilnych hubów.</p></div>
+            <div class="ide-toolbar">
+              <button class="action secondary" id="ide-reload" type="button">Odśwież IDE</button>
+              <button class="action secondary" id="ide-fullscreen" type="button">Pełny ekran</button>
+              <a class="action secondary" id="ide-open" href="/ide/" target="_blank" rel="noopener">Otwórz osobno</a>
+            </div>
+          </div>
+          <div class="ide-statusbar">
+            <span id="ide-status" role="status" aria-live="polite">Sprawdzanie kompilacji IDE…</span>
+            <span id="ide-load-state" class="ide-load-state">IDE niezaładowane</span>
+          </div>
+          <div class="notice ide-notice"><strong>Ważne — zgodność urządzeń</strong>
+            <p>Pybricks Code obsługuje kompatybilne huby Pybricks. Nie steruje bezpośrednio pięcioma niestandardowymi hubami humanoida. Nie używaj natywnego przycisku Run do sterowania humanoidem; do tego potrzebny jest adapter Robot Studio.</p>
+          </div>
+          <div class="ide-frame-wrap" id="ide-frame-wrap">
+            <div class="ide-loading" id="ide-loading">Ładowanie lokalnego Pybricks Code…</div>
+            <iframe id="pybricks-ide" src="about:blank" data-src="/ide/" title="Edytor Pybricks Code"
+              allow="usb; bluetooth; serial; hid" allowfullscreen loading="lazy"></iframe>
+          </div>
+        </section>
       </section>
 
       <section id="view-ai" class="view hidden">
@@ -133,12 +186,41 @@
         <div id="marketplace-list" class="plugin-grid"></div>
       </section>
 
-      <section id="view-manual" class="view hidden">
+      <section id="view-emotions" class="view hidden">
+        <div class="section-heading"><div><span class="eyebrow">FACE / EXPRESSION CONTROL</span><h2>Emocje i mimika</h2><p class="muted">Wybierz wyraz twarzy robota. Komendy są wysyłane do modułu głowy.</p></div></div>
+        <div class="emotion-statusbar"><span id="emotion-robot-status" class="state">Sprawdzanie połączenia…</span><span id="emotion-current" class="emotion-current">Nie wybrano emocji</span></div>
+        <div class="emotion-page-grid" id="emotion-page-grid">
+          <button class="emotion-tile" data-emotion="zlosc" data-label="Złość" aria-pressed="false"><span class="emotion-symbol">!</span><strong>Złość</strong><small>Gniew, irytacja</small></button>
+          <button class="emotion-tile" data-emotion="radosc" data-label="Radość" aria-pressed="false"><span class="emotion-symbol">☺</span><strong>Radość</strong><small>Zadowolenie, entuzjazm</small></button>
+          <button class="emotion-tile" data-emotion="smutek" data-label="Smutek" aria-pressed="false"><span class="emotion-symbol">☹</span><strong>Smutek</strong><small>Przygnębienie</small></button>
+          <button class="emotion-tile" data-emotion="zdziwienie" data-label="Zdziwienie" aria-pressed="false"><span class="emotion-symbol">?</span><strong>Zdziwienie</strong><small>Zaskoczenie</small></button>
+          <button class="emotion-tile" data-emotion="zauroczenie" data-label="Zauroczenie" aria-pressed="false"><span class="emotion-symbol">♥</span><strong>Zauroczenie</strong><small>Sympatia, zachwyt</small></button>
+          <button class="emotion-tile" data-emotion="strach" data-label="Strach" aria-pressed="false"><span class="emotion-symbol">◉</span><strong>Strach</strong><small>Obawa, niepewność</small></button>
+          <button class="emotion-tile" data-emotion="wstret" data-label="Wstręt" aria-pressed="false"><span class="emotion-symbol">×</span><strong>Wstręt</strong><small>Niechęć, odraza</small></button>
+          <button class="emotion-tile" data-emotion="wstyd" data-label="Wstyd" aria-pressed="false"><span class="emotion-symbol">⌁</span><strong>Wstyd</strong><small>Zakłopotanie</small></button>
+          <button class="emotion-tile" data-emotion="zazdrosc" data-label="Zazdrość" aria-pressed="false"><span class="emotion-symbol">◇</span><strong>Zazdrość</strong><small>Rywalizacja, obawa o stratę</small></button>
+          <button class="emotion-tile" data-emotion="duma" data-label="Duma" aria-pressed="false"><span class="emotion-symbol">◆</span><strong>Duma</strong><small>Satysfakcja z osiągnięcia</small></button>
+          <button class="emotion-tile" data-emotion="ulga" data-label="Ulga" aria-pressed="false"><span class="emotion-symbol">↘</span><strong>Ulga</strong><small>Ustąpienie napięcia</small></button>
+          <button class="emotion-tile" data-emotion="nadzieja" data-label="Nadzieja" aria-pressed="false"><span class="emotion-symbol">↗</span><strong>Nadzieja</strong><small>Oczekiwanie na poprawę</small></button>
+          <button class="emotion-tile" data-emotion="rozczarowanie" data-label="Rozczarowanie" aria-pressed="false"><span class="emotion-symbol">…</span><strong>Rozczarowanie</strong><small>Niespełnione oczekiwania</small></button>
+          <button class="emotion-tile" data-emotion="ekscytacja" data-label="Ekscytacja" aria-pressed="false"><span class="emotion-symbol">✦</span><strong>Ekscytacja</strong><small>Silne podekscytowanie</small></button>
+          <button class="emotion-tile" data-emotion="nostalgia" data-label="Nostalgia" aria-pressed="false"><span class="emotion-symbol">◷</span><strong>Nostalgia</strong><small>Wspomnienia, tęsknota</small></button>
+        </div>
+        <article class="motor-panel emotion-gaze-panel">
+          <div><h3>Spojrzenie</h3><p class="muted">Ustaw poziome położenie oczu niezależnie od emocji.</p></div>
+          <label for="gaze-control">Kierunek <output id="gaze-value">0</output></label>
+          <input id="gaze-control" type="range" min="-100" max="100" step="5" value="0">
+          <div class="gaze-scale"><span>W lewo</span><span>Środek</span><span>W prawo</span></div>
+          <button class="action" id="gaze-send" type="button">Ustaw spojrzenie</button>
+        </article>
+        <div class="notice"><strong>Wymagane połączenie</strong><p>Emocje i spojrzenie są wysyłane do głównego huba. Jeśli robot nie jest połączony, aplikacja pokaże błąd zamiast udawać, że mimika została zmieniona.</p></div>
+      </section>
+<section id="view-manual" class="view hidden">
         <div class="section-heading"><div><span class="eyebrow">LIVE ROBOT CONTROL</span><h2>Sterowanie manualne</h2><p class="muted">Przytrzymaj kierunek, aby uruchomić silnik. Po puszczeniu przycisku silnik otrzyma komendę zatrzymania.</p></div></div>
         <div class="robot-connect"><span id="robot-status" class="state">Robot niepołączony</span><button class="action" id="robot-connect">Połącz z hubem</button><button class="action secondary" id="robot-disconnect">Rozłącz</button><button class="action danger" id="robot-stop">STOP — wszystkie moduły</button></div>
         <div class="notice"><strong>Bezpieczeństwo</strong><p>Ruch jest ograniczony do 300 jednostek prędkości. Firmware zatrzymuje sterowany silnik po 600 ms bez kolejnej komendy. Testuj bez obciążenia i trzymaj robota stabilnie. STOP programowy nie zastępuje odcięcia zasilania.</p></div>
         <div class="speed-control"><label for="manual-speed">Prędkość ręczna</label><input id="manual-speed" type="range" min="60" max="300" step="10" value="180"><strong id="manual-speed-value">180</strong></div>
-        <article class="motor-panel"><h3>Mimika i spojrzenie</h3><div class="emotion-grid"><button class="action secondary" data-emotion="zlosc">zlosc</button><button class="action secondary" data-emotion="radosc">radosc</button><button class="action secondary" data-emotion="smutek">smutek</button><button class="action secondary" data-emotion="zdziwienie">zdziwienie</button><button class="action secondary" data-emotion="zauroczenie">zauroczenie</button><button class="action secondary" data-emotion="strach">strach</button><button class="action secondary" data-emotion="wstret">wstret</button><button class="action secondary" data-emotion="wstyd">wstyd</button><button class="action secondary" data-emotion="zazdrosc">zazdrosc</button><button class="action secondary" data-emotion="duma">duma</button><button class="action secondary" data-emotion="ulga">ulga</button><button class="action secondary" data-emotion="nadzieja">nadzieja</button><button class="action secondary" data-emotion="rozczarowanie">rozczarowanie</button><button class="action secondary" data-emotion="ekscytacja">ekscytacja</button><button class="action secondary" data-emotion="nostalgia">nostalgia</button></div><label for="gaze-control">Kierunek spojrzenia</label><input id="gaze-control" type="range" min="-100" max="100" step="5" value="0"><button class="action" id="gaze-send">Ustaw spojrzenie</button></article><div class="motor-grid">
+        <div class="motor-grid">
           <article class="motor-panel"><h3>Klatka piersiowa</h3><small>Hub 1</small><div class="motor-row"><span>Obrót tułowia</span><button data-motor="1:0" data-direction="-1">−</button><button data-motor="1:0" data-direction="1">+</button></div><div class="motor-row"><span>Lewa noga</span><button data-motor="1:1" data-direction="-1">−</button><button data-motor="1:1" data-direction="1">+</button></div><div class="motor-row"><span>Prawa noga</span><button data-motor="1:2" data-direction="-1">−</button><button data-motor="1:2" data-direction="1">+</button></div></article>
           <article class="motor-panel"><h3>Głowa</h3><small>Hub 2</small><div class="motor-row"><span>Uszy</span><button data-motor="2:0" data-direction="-1">−</button><button data-motor="2:0" data-direction="1">+</button></div></article>
           <article class="motor-panel"><h3>Prawe ramię</h3><small>Hub 3</small><div class="motor-row"><span>Bark pitch</span><button data-motor="3:0" data-direction="-1">−</button><button data-motor="3:0" data-direction="1">+</button></div><div class="motor-row"><span>Bark roll</span><button data-motor="3:1" data-direction="-1">−</button><button data-motor="3:1" data-direction="1">+</button></div><div class="motor-row"><span>Bark yaw</span><button data-motor="3:2" data-direction="-1">−</button><button data-motor="3:2" data-direction="1">+</button></div><div class="motor-row"><span>Łokieć</span><button data-motor="3:3" data-direction="-1">−</button><button data-motor="3:3" data-direction="1">+</button></div></article>
@@ -146,39 +228,8 @@
         </div>
       </section>
       <section id="view-behaviors" class="view hidden">
-        <div class="section-heading"><div><span class="eyebrow">PERSONALITY / AUTOMATION</span><h2>Zachowania AI</h2><p class="muted">Osobowość, inicjowanie rozmowy, symulator blokowy i biblioteka umiejętności.</p></div></div>
+        <div class="section-heading"><div><span class="eyebrow">PERSONALITY / AUTOMATION</span><h2>Zachowania AI</h2><p class="muted">Osobowość, inicjowanie rozmowy i zapisane umiejętności.</p></div></div>
         <article class="motor-panel"><h3>Osobowość</h3><label>Profil<select id="personality-profile"><option value="neutral">Neutralny</option><option value="friendly">Przyjazny</option><option value="curious">Dociekliwy</option><option value="formal">Formalny</option><option value="playful">Żartobliwy</option></select></label><button class="action" id="personality-save">Zapisz profil</button><label class="inline-check"><input id="proactive-enabled" type="checkbox"> Pozwól robotowi samodzielnie inicjować rozmowę</label><p class="muted">Domyślnie wyłączone. Wymaga 5 minut bezczynności i respektuje ciszę nocną 22:00–08:00. Automatyczny wyzwalacz zdarzeń nie jest jeszcze podłączony.</p><button class="action secondary" id="proactive-save">Zapisz ustawienie</button></article>
-        <article class="motor-panel block-editor-panel">
-          <h3>Programowanie blokowe</h3>
-          <p class="muted">Układaj bloki i uruchamiaj program w symulatorze. Ten tryb nie wysyła komend do silników.</p>
-          <div class="block-editor-toolbar">
-            <label>Odległość testowa (cm)<input id="visual-distance" type="number" min="0" max="500" value="10"></label>
-            <button class="action" id="visual-run" type="button">Uruchom symulację</button>
-            <button class="action secondary" id="visual-reset" type="button">Przywróć przykład</button>
-            <button class="action secondary" id="visual-export" type="button">Eksportuj XML</button>
-            <button class="action secondary" id="visual-import" type="button">Importuj XML</button>
-            <input id="visual-import-file" type="file" accept=".xml,text/xml,application/xml" hidden>
-          </div>
-          <xml id="blockly-toolbox" style="display:none">
-            <category name="Sterowanie">
-              <block type="robot_start"></block>
-              <block type="robot_wait"></block>
-              <block type="robot_if_distance"></block>
-              <block type="robot_repeat"></block>
-              <block type="robot_stop"></block>
-            </category>
-            <category name="AI i głowa">
-              <block type="robot_emotion"></block>
-              <block type="robot_gaze"></block>
-            </category>
-            <category name="Ruch — symulacja">
-              <block type="robot_motor_target"></block>
-            </category>
-          </xml>
-          <div id="blockly-workspace" class="blockly-workspace" aria-label="Edytor programu blokowego"></div>
-          <textarea id="visual-program" class="hidden" rows="5"></textarea>
-          <pre id="visual-output" class="plugin-output" aria-live="polite">Wynik symulacji pojawi się tutaj. Ruch silników jest wyłącznie symulowany.</pre>
-        </article>
         <article class="motor-panel"><h3>Biblioteka umiejętności</h3><p class="muted">Zapisuje demonstracje jako dane. Nie wykonuje ich na robocie.</p><label>Nazwa<input id="skill-name" maxlength="60" placeholder="np. powitanie"></label><label>Opis<input id="skill-description" maxlength="500"></label><label>Kroki JSON<textarea id="skill-steps" rows="4">[{"action":"emotion","emotion":"happy"}]</textarea></label><button class="action" id="skill-save">Zapisz demonstrację</button><div id="skill-list" class="memory-list"></div></article>
       </section>
       <section id="view-plugins" class="view hidden">
