@@ -70,6 +70,13 @@ class PluginManager:
         for field in ("name", "version", "description", "category"):
             if not isinstance(manifest[field], str) or not manifest[field].strip():
                 raise PluginError(f"Nieprawidłowe pole manifestu: {field}.")
+        entrypoint = manifest.get("entrypoint", "main.py")
+        if not isinstance(entrypoint, str) or not entrypoint or Path(entrypoint).is_absolute():
+            raise PluginError("Nieprawidłowy punkt wejścia pluginu.")
+        if any(part in ("", ".", "..") for part in entrypoint.split("/")):
+            raise PluginError("Nieprawidłowa ścieżka punktu wejścia pluginu.")
+        if Path(entrypoint).suffix != ".py":
+            raise PluginError("Punkt wejścia pluginu musi być plikiem .py.")
         permissions = manifest["permissions"]
         if not isinstance(permissions, list) or any(
             not isinstance(permission, str) or permission not in ALLOWED_PERMISSIONS
@@ -127,6 +134,7 @@ class PluginManager:
             item = dict(manifest)
             item["enabled"] = bool(settings.get("enabled", False))
             item["granted_permissions"] = list(settings.get("granted_permissions", []))
+            item["execution_approved"] = bool(settings.get("execution_approved", False))
             results.append(item)
         return results
 
@@ -183,7 +191,11 @@ class PluginManager:
         missing = set(manifest["permissions"]) - set(granted)
         if missing:
             raise PluginError("Brak zgody na wymagane uprawnienia: " + ", ".join(sorted(missing)))
-        state[plugin_id] = {"enabled": True, "granted_permissions": sorted(set(granted))}
+        state[plugin_id] = {
+            "enabled": True,
+            "granted_permissions": sorted(set(granted)),
+            "execution_approved": bool(state.get(plugin_id, {}).get("execution_approved", False)),
+        }
         self._save_state(state)
         return {
             "id": plugin_id, "enabled": True,
@@ -191,6 +203,19 @@ class PluginManager:
         }
 
 
+    def approve_execution(self, plugin_id, approved):
+        """Zapisuje jawne zatwierdzenie lub cofnięcie zgody na wykonywanie kodu."""
+        plugin_id = self._validate_id(plugin_id)
+        if not isinstance(approved, bool):
+            raise PluginError("Zgoda na wykonywanie kodu musi być wartością logiczną.")
+        state = self._installed_state()
+        if plugin_id not in state:
+            raise PluginError("Plugin nie jest zainstalowany.")
+        if approved and not state[plugin_id].get("enabled", False):
+            raise PluginError("Najpierw włącz plugin i przyznaj wymagane uprawnienia.")
+        state[plugin_id]["execution_approved"] = approved
+        self._save_state(state)
+        return {"id": plugin_id, "execution_approved": approved}
     def install_from_github(self, repository, ref="main", subdirectory=""):
         """Pobiera pakiet z publicznego repozytorium GitHub; nigdy go nie uruchamia."""
         if not isinstance(repository, str) or not re.fullmatch(
@@ -277,8 +302,9 @@ class PluginManager:
         if plugin_id not in state:
             raise PluginError("Plugin nie jest zainstalowany.")
         state[plugin_id]["enabled"] = False
+        state[plugin_id]["execution_approved"] = False
         self._save_state(state)
-        return {"id": plugin_id, "enabled": False}
+        return {"id": plugin_id, "enabled": False, "execution_approved": False}
 
     def uninstall(self, plugin_id):
         plugin_id = self._validate_id(plugin_id)

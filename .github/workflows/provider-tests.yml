@@ -8,10 +8,12 @@ on:
       - feature/plugin-platform-marketplace
       - feature/github-marketplace-manual-control
       - feature/robot-studio-unified-app
+      - feature/plugin-code-runtime
       - fix/audit-bugs
   pull_request:
     branches:
       - master
+      - feature/github-marketplace-manual-control
 
 jobs:
   provider-tests:
@@ -35,5 +37,7 @@ jobs:
         run: python -m pytest -q tests/test_tts.py
       - name: Test plugin marketplace manager
         run: python -m pytest -q tests/test_plugin_manager.py
+      - name: Test plugin code runtime
+        run: python -m pytest -q tests/test_plugin_runtime.py
       - name: Test Robot Studio AI integration
         run: python -m pytest -q tests/test_ai_control.py

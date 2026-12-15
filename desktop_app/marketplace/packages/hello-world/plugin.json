@@ -1,0 +1,9 @@
+{
+  "id": "hello-world",
+  "name": "Hello World Plugin",
+  "version": "1.0.0",
+  "description": "Przykładowy uruchamialny plugin. Odbiera dane JSON i zwraca powitanie.",
+  "category": "Narzędzia",
+  "permissions": [],
+  "entrypoint": "main.py"
+}

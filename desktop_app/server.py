@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from desktop_app.plugin_manager import PluginError, PluginManager
+from desktop_app.plugin_runtime import PluginRuntime
 from desktop_app.robot_control import RobotControl
 from desktop_app.ai_control import AIControl
 
@@ -16,6 +17,7 @@ WEB_DIR = APP_DIR / "web"
 
 class RobotRequestHandler(BaseHTTPRequestHandler):
     manager = PluginManager()
+    runtime = PluginRuntime(manager)
     robot = RobotControl()
     ai = AIControl()
 
@@ -56,7 +58,7 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
                     "status": "running",
                     "plugin_count": len(self.manager.list_installed()),
                     "marketplace_count": len(self.manager.marketplace()),
-                    "execution_mode": "metadata-only",
+                    "execution_mode": "approved-subprocess",
                     "robot": self.robot.status(),
                 })
                 return
@@ -139,6 +141,10 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
                 result = self.manager.enable(
                     data.get("id", ""), data.get("granted_permissions", [])
                 )
+            elif parsed.path == "/api/plugins/approve-execution":
+                result = self.manager.approve_execution(data.get("id", ""), data.get("approved", False))
+            elif parsed.path == "/api/plugins/run":
+                result = self.runtime.run(data.get("id", ""), data.get("action", "run"), data.get("payload", {}))
             elif parsed.path == "/api/plugins/disable":
                 result = self.manager.disable(data.get("id", ""))
             elif parsed.path == "/api/plugins/uninstall":

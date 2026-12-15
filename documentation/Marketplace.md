@@ -1,66 +1,95 @@
-# Robot Studio i Marketplace pluginów
+# Robot Studio — pluginy i runtime
 
-## Uruchomienie
+## Instalowanie
 
-Aplikacja wykorzystuje wyłącznie bibliotekę standardową Pythona:
+W Marketplace można instalować pakiety z lokalnego katalogu lub publicznego repozytorium GitHub. Repozytorium zdalne musi zawierać `plugin.json` w katalogu głównym albo w podanej ścieżce. Pliki trafiają do:
 
-```bash
-python app.py
+```
+~/.robot_humanoidalny/plugins/installed/<plugin-id>/
 ```
 
-Następnie otwórz `http://127.0.0.1:8765`. Domyślnie panel jest dostępny wyłącznie na komputerze, na którym działa serwer. Port można zmienić przez `ROBOT_APP_PORT`.
+Pakiet po instalacji pozostaje wyłączony. Instalacja nie uruchamia kodu.
 
-## Co działa w tej wersji
+## Manifest pluginu
 
-- lokalny panel z pulpitem, katalogiem rozszerzeń i listą zainstalowanych pluginów;
-- wyszukiwanie i filtrowanie katalogu;
-- instalowanie, włączanie, wyłączanie i usuwanie lokalnych pakietów;
-- manifest pluginu z kategorią, wersją, opisem i wymaganymi uprawnieniami;
-- jawne przyznawanie uprawnień podczas włączania pluginu;
-- zapis stanu pluginów w `~/.robot_humanoidalny/plugins/plugin_state.json`;
-- testy walidacji, instalacji, uprawnień i usuwania.
-
-## Format pluginu
-
-Każdy pakiet zawiera plik `plugin.json`:
+Minimalny manifest:
 
 ```json
 {
-  "id": "example-plugin",
-  "name": "Example Plugin",
+  "id": "hello-world",
+  "name": "Hello World",
   "version": "1.0.0",
-  "description": "Opis funkcji pluginu.",
+  "description": "Przykładowy plugin",
   "category": "Narzędzia",
-  "permissions": ["robot.read"]
+  "permissions": [],
+  "entrypoint": "main.py"
 }
 ```
 
-Dozwolone uprawnienia: `camera.read`, `microphone.read`, `memory.read`, `memory.write`, `robot.read`, `robot.control`, `network.access`.
+Pole `entrypoint` jest opcjonalne i domyślnie wskazuje `main.py`. Punkt wejścia musi być plikiem Python znajdującym się wewnątrz katalogu pluginu. Pakiety mogą zawierać dodatkowe moduły importowane przez punkt wejścia.
 
-## Granice bezpieczeństwa tej wersji
+## Uruchamianie kodu
 
-Marketplace jest lokalnym katalogiem demonstracyjnym. Instalacja kopiuje pakiet do lokalnego katalogu, ale **nie uruchamia kodu pluginu**. Włączanie zapisuje zgodę użytkownika na zadeklarowane uprawnienia; nie daje jeszcze pluginowi rzeczywistego dostępu do urządzeń. To celowe: uruchamianie dowolnego kodu pobranego z internetu bez podpisów, izolacji i kontroli byłoby niebezpieczne, szczególnie przy sterowaniu fizycznym robotem.
+1. Zainstaluj plugin.
+2. W zakładce „Moje pluginy” włącz go i przyznaj wymagane uprawnienia.
+3. Przeczytaj kod źródłowy pluginu.
+4. Kliknij „Zaufaj i zezwól na kod” i potwierdź ostrzeżenie.
+5. Wpisz nazwę akcji i dane wejściowe JSON, a następnie kliknij „Uruchom plugin”.
+6. Wynik JSON pojawi się w panelu pluginu.
 
-Następny etap powinien dodać wersjonowany protokół pluginów, host uruchomieniowy z izolacją, podpisy pakietów, zdalny rejestr oraz integrację zatwierdzonych umiejętności z istniejącym AI i bridge'em robota. Operacje ruchu muszą pozostać za walidacją i niezależnym STOP.
+Wyłączenie pluginu automatycznie cofa zgodę na uruchamianie kodu. Ponowne włączenie wymaga ponownego zatwierdzenia.
+
+## Protokół Plugin API v1
+
+Runtime uruchamia każdy wywołany plugin w osobnym procesie Pythona. Proces dostaje pojedynczy obiekt JSON na standardowym wejściu:
+
+```json
+{
+  "api_version": 1,
+  "plugin_id": "hello-world",
+  "action": "run",
+  "payload": {
+    "name": "Antek"
+  }
+}
+```
+
+Plugin powinien wypisać dokładnie jeden obiekt JSON na standardowe wyjście. Logi diagnostyczne wysyłaj na stderr.
+
+```python
+import json
+import sys
+
+request = json.load(sys.stdin)
+payload = request.get("payload", {})
+name = str(payload.get("name", "Robot"))[:100]
+
+print(json.dumps({
+    "ok": True,
+    "result": {"message": "Witaj, " + name}
+}, ensure_ascii=False))
+```
+
+W aplikacji możesz wywołać akcję inną niż `run` i przekazać dowolny obiekt JSON. Plugin sam decyduje, jakie akcje obsługuje.
+
+## Ograniczenia runtime
+
+- Limit czasu pojedynczego wywołania: 10 sekund (konfigurowalny w kodzie, maksymalnie 30).
+- Limit CPU na systemach POSIX: 3 sekundy.
+- Limit pamięci adresowalnej na systemach POSIX: 512 MB.
+- Limit rozmiaru pojedynczego pliku zapisywanego przez proces na POSIX: 5 MB.
+- Limit odpowiedzi stdout: 1 MB.
+- Osobny proces, osobny katalog tymczasowy i oczyszczone zmienne środowiskowe.
+- Runtime nie przekazuje kluczy API ani zmiennych środowiskowych aplikacji.
+
+**To nie jest pełny sandbox.** Proces nadal działa z uprawnieniami konta użytkownika i może próbować czytać pliki, łączyć się z siecią lub uruchamiać inne programy. Oczyszczone środowisko i limity zasobów nie stanowią granicy bezpieczeństwa. Uruchamiaj wyłącznie kod, który przejrzałeś i któremu ufasz. Nie zatwierdzaj nieznanych pluginów.
+
+Obecny protokół jest synchroniczny request/response. Plugin nie dostaje bezpośrednio obiektu robota ani kluczy AI. Bezpieczne host API do kamery, pamięci i robota wymaga osobnego warstwowego interfejsu z walidacją uprawnień.
 
 ## Testy
 
 ```bash
-python -m pytest -q tests/test_plugin_manager.py
-python -m compileall -q desktop_app app.py
+python -m pytest -q tests/test_plugin_manager.py tests/test_plugin_runtime.py
+python -m compileall -q desktop_app
+node --check desktop_app/web/app.js
 ```
-
-
-## Instalowanie z GitHuba
-
-W zakładce Marketplace można podać publiczne repozytorium w formacie `właściciel/repozytorium`, gałąź lub tag oraz opcjonalny katalog. Wskazany katalog musi zawierać `plugin.json`. Aplikacja pobiera pliki z drzewa Git, sprawdza manifest, ścieżki, liczbę plików i limity rozmiaru. Plugin po instalacji pozostaje wyłączony. Kod pluginu nadal nie jest uruchamiany.
-
-## Sterowanie manualne
-
-Zakładka „Sterowanie ręczne” korzysta z BLE bridge. Obsługiwane moduły i indeksy silników:
-- hub 1: obrót tułowia, lewa noga, prawa noga;
-- hub 2: silnik uszu;
-- hub 3: bark pitch, bark roll, bark yaw, łokieć prawego ramienia;
-- hub 4: bark pitch, bark roll, bark yaw, łokieć lewego ramienia.
-
-Przytrzymanie przycisku uruchamia silnik, puszczenie wysyła prędkość 0. Prędkość jest ograniczona do ±300. Firmware zatrzymuje aktywny silnik po 600 ms bez kolejnej komendy. Po aktualizacji należy ponownie wgrać `main.py` i odpowiednie pliki z katalogu `Huby/` na huby. Testy sprzętowe nadal są wymagane.

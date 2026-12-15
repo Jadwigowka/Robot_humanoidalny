@@ -35,7 +35,7 @@
         </div>
         <div class="section-heading"><div><span class="eyebrow">DISCOVER</span><h2>Odkrywaj rozszerzenia</h2></div><button class="text-button" data-go="marketplace">Otwórz Marketplace →</button></div>
         <div id="featured" class="plugin-grid"></div>
-        <div class="notice"><strong>Informacja o tej wersji</strong><p>Marketplace obsługuje lokalne przykłady oraz pobieranie pakietów z publicznego GitHuba. Pluginy po instalacji pozostają wyłączone, a ich kod nie jest jeszcze uruchamiany.</p></div>
+        <div class="notice"><strong>Informacja o tej wersji</strong><p>Marketplace pobiera pluginy z GitHuba i uruchamia zatwierdzony kod w osobnym procesie Pythona. Zaufanie do kodu zatwierdzasz oddzielnie od zwykłego włączenia pluginu.</p></div>
       </section>
       <section id="view-ai" class="view hidden">
         <div class="section-heading"><div><span class="eyebrow">CONVERSATIONAL AI</span><h2>Rozmowa z robotem</h2><p class="muted">Wiadomości korzystają z wybranego providera i lokalnej pamięci rozmów.</p></div></div>
@@ -92,12 +92,12 @@
         </div>
       </section>
       <section id="view-plugins" class="view hidden">
-        <div class="section-heading"><div><span class="eyebrow">YOUR EXTENSIONS</span><h2>Zainstalowane pluginy</h2><p class="muted">Kontroluj stan i wymagane uprawnienia rozszerzeń.</p></div></div>
-        <div id="installed-list" class="plugin-list"></div>
+        <div class="section-heading"><div><span class="eyebrow">YOUR EXTENSIONS</span><h2>Zainstalowane pluginy</h2><p class="muted">Włączaj pluginy, zatwierdzaj uruchamianie ich kodu i wywołuj ich funkcje.</p></div></div>
+        <div class="notice plugin-security"><strong>Ważne: wykonywanie obcego kodu</strong><p>Plugin uruchamia się jako osobny proces Pythona na Twoim koncie. Ma limity czasu i zasobów, ale nie jest odizolowany od plików ani sieci. Zatwierdzaj tylko kod, który przejrzałeś i któremu ufasz. Nie podawaj pluginom kluczy API ani haseł.</p></div><div id="installed-list" class="plugin-list"></div>
       </section>
       <section id="view-about" class="view hidden">
         <div class="section-heading"><div><span class="eyebrow">SYSTEM</span><h2>Informacje o aplikacji</h2></div></div>
-        <div class="info-card"><h3>Robot Studio — wersja wstępna</h3><p>Aplikacja działa lokalnie na komputerze i nie wymaga dodatkowych bibliotek Pythona.</p><p><strong>Adres:</strong> http://127.0.0.1:8765</p><p><strong>Bezpieczeństwo:</strong> serwer nasłuchuje wyłącznie na localhost. Pluginy nie są wykonywane jako kod Pythona.</p><p><strong>Marketplace:</strong> możesz instalować paczki z publicznych repozytoriów GitHub. Zdalny katalog społeczności, konta autorów, recenzje i podpisy pakietów wymagają kolejnego etapu.</p></div>
+        <div class="info-card"><h3>Robot Studio — wersja wstępna</h3><p>Aplikacja działa lokalnie na komputerze i nie wymaga dodatkowych bibliotek Pythona.</p><p><strong>Adres:</strong> http://127.0.0.1:8765</p><p><strong>Bezpieczeństwo:</strong> serwer nasłuchuje na localhost. Zatwierdzone pluginy uruchamiają się w osobnych procesach Pythona z limitami czasu i zasobów. To nie jest pełny sandbox systemowy.</p><p><strong>Marketplace:</strong> możesz instalować paczki z publicznych repozytoriów GitHub. Zdalny katalog społeczności, konta autorów, recenzje i podpisy pakietów wymagają kolejnego etapu.</p></div>
       </section>
       <footer>ROBOT STUDIO <span>LOCAL CONTROL PLANE · AI / VOICE / VISION / ROBOT</span></footer>
     </main>

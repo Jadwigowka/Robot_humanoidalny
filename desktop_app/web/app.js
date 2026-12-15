@@ -77,7 +77,7 @@ async function loadMarketplace() {
 async function loadInstalled() {
   const data=await api("/api/plugins");
   state.installed=data.plugins;
-  $("#installed-list").innerHTML=data.plugins.map(plugin=>`<article class="installed-item"><div class="plugin-icon">${icons[plugin.category]||"◇"}</div><div class="plugin-info"><h3>${escapeHtml(plugin.name)}</h3><p>${escapeHtml(plugin.description)}</p><span class="state ${plugin.enabled?"on":""}">${plugin.enabled?"● Włączony":"○ Wyłączony"} · ${plugin.permissions.length?"Wymaga: "+escapeHtml(plugin.permissions.join(", ")):"Bez dodatkowych uprawnień"}</span></div><button class="action ${plugin.enabled?"secondary":""}" data-toggle="${escapeHtml(plugin.id)}" data-enabled="${plugin.enabled}">${plugin.enabled?"Wyłącz":"Włącz"}</button><button class="action danger" data-remove="${escapeHtml(plugin.id)}">Usuń</button></article>`).join("") || '<div class="empty">Brak zainstalowanych pluginów.</div>';
+  $("#installed-list").innerHTML=data.plugins.map(plugin=>`<article class="installed-item plugin-runtime-card" data-plugin-card="${escapeHtml(plugin.id)}"><div class="plugin-icon">${icons[plugin.category]||"◇"}</div><div class="plugin-info"><h3>${escapeHtml(plugin.name)}</h3><p>${escapeHtml(plugin.description)}</p><span class="state ${plugin.enabled?"on":""}">${plugin.enabled?"● Włączony":"○ Wyłączony"} · ${plugin.permissions.length?"Uprawnienia: "+escapeHtml(plugin.permissions.join(", ")):"Bez dodatkowych uprawnień"}</span><p class="runtime-state">${plugin.execution_approved?"Kod: zatwierdzony do uruchamiania":"Kod: wymaga osobnego zatwierdzenia"}</p></div><div class="plugin-controls"><button class="action ${plugin.enabled?"secondary":""}" data-toggle="${escapeHtml(plugin.id)}">${plugin.enabled?"Wyłącz":"Włącz"}</button><button class="action ${plugin.execution_approved?"secondary":"warning"}" data-approve-exec="${escapeHtml(plugin.id)}" data-approved="${plugin.execution_approved}">${plugin.execution_approved?"Cofnij zgodę na kod":"Zaufaj i zezwól na kod"}</button><button class="action danger" data-remove="${escapeHtml(plugin.id)}">Usuń</button></div><div class="plugin-runner"><label>Akcja<input class="plugin-action" value="run" maxlength="80"></label><label>Dane wejściowe JSON<textarea class="plugin-payload" rows="2">{}</textarea></label><button class="action" data-run-plugin="${escapeHtml(plugin.id)}" ${(!plugin.enabled||!plugin.execution_approved)?"disabled":""}>Uruchom plugin</button><pre class="plugin-output" id="plugin-output-${escapeHtml(plugin.id)}">Wynik pojawi się tutaj.</pre></div></article>`).join("") || '<div class="empty">Brak zainstalowanych pluginów.</div>';
   $("#stat-installed").textContent=data.plugins.length;
   $("#stat-enabled").textContent=data.plugins.filter(item=>item.enabled).length;
 }
@@ -155,6 +155,30 @@ document.addEventListener("click",async event=>{
     const install=event.target.closest("[data-install]");
     const toggle=event.target.closest("[data-toggle]");
     const remove=event.target.closest("[data-remove]");
+    const approve=event.target.closest("[data-approve-exec]");
+    const runPlugin=event.target.closest("[data-run-plugin]");
+    if(approve) {
+      const approved=approve.dataset.approved!=="true";
+      const warning="UWAGA: zatwierdzasz wykonywanie obcego kodu Pythona na swoim koncie systemowym. Osobny proces i limity czasu nie blokują dostępu do plików ani sieci. Uruchamiaj wyłącznie kod, któremu ufasz. Kontynuować?";
+      if(approved&&!confirm(warning)) return;
+      await post("/api/plugins/approve-execution",{id:approve.dataset.approveExec,approved});
+      toast(approved?"Zezwolono na uruchamianie kodu pluginu.":"Cofnięto zgodę na uruchamianie kodu.");
+      await loadInstalled(); return;
+    }
+    if(runPlugin) {
+      const card=runPlugin.closest("[data-plugin-card]");
+      let payload;
+      try { payload=JSON.parse(card.querySelector(".plugin-payload").value||"{}"); }
+      catch { throw new Error("Dane pluginu muszą być poprawnym JSON-em."); }
+      const action=card.querySelector(".plugin-action").value.trim()||"run";
+      const output=card.querySelector(".plugin-output");
+      output.textContent="Plugin pracuje…";
+      try {
+        const result=await post("/api/plugins/run",{id:runPlugin.dataset.runPlugin,action,payload});
+        output.textContent=JSON.stringify(result.result,null,2);
+      } catch(error) { output.textContent="Błąd: "+error.message; throw error; }
+      return;
+    }
     if(install) {
       await post("/api/plugins/install",{id:install.dataset.install});
       toast("Plugin został zainstalowany."); await refresh(); return;
