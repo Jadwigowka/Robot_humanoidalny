@@ -75,15 +75,32 @@ Symulacja rozmowy bez fizycznych hubów:
 python -m examples.chat_simulation
 ```
 
-## Robot Studio i Marketplace
+## Robot Studio — zintegrowana aplikacja
 
-Uruchom lokalny panel zarządzania:
+Uruchom:
 ```bash
 python app.py
 ```
-Otwórz `http://127.0.0.1:8765`. Aplikacja nie wymaga dodatkowych bibliotek. Pozwala przeglądać katalog, wyszukiwać, instalować, włączać, wyłączać i usuwać lokalne pakiety pluginów oraz pobierać rozszerzenia z publicznych repozytoriów GitHub zawierających `plugin.json`. Zakładka „Sterowanie ręczne” umożliwia sterowanie silnikami klatki piersiowej, głowy i ramion przez BLE (wymaga aktualnego firmware na hubach). Szczegóły: [documentation/Marketplace.md](documentation/Marketplace.md).
+Otwórz `http://127.0.0.1:8765`. Panel działa lokalnie i łączy funkcje projektu w jednym interfejsie:
 
-**Ograniczenie:** obecny Marketplace jest lokalnym prototypem. Pluginy są pakietami metadanych i dokumentacji; ich kod nie jest uruchamiany. Pobrane pluginy pozostają wyłączone, a ich kod nie jest uruchamiany. Pełny izolowany runtime i podpisy pakietów są kolejnymi etapami. Sterowanie manualne wymaga testów na fizycznym robocie.
+- **Rozmowa AI** — tekstowy chat przez skonfigurowany provider (Gemini, Groq, DeepSeek lub OpenRouter), historia i fallback.
+- **Głos i języki** — nagrywanie z mikrofonu, STT (Whisper/Vosk offline lub Google online), wybór silnika i języka TTS.
+- **Kamera i wizja** — podgląd z kamery w przeglądarce; pojedyncza klatka jest wysyłana do Gemini Vision dopiero po naciśnięciu przycisku analizy.
+- **Pamięć robota** — przegląd i zapisywanie faktów w lokalnej bazie SQLite oraz czyszczenie historii rozmów.
+- **Sterowanie robotem** — BLE, ruch silników, STOP, 15 wzorów mimiki i kierunek spojrzenia.
+- **Marketplace** — lokalny katalog oraz pobieranie pakietów z publicznego GitHuba; zarządzanie instalacją i uprawnieniami.
+
+Panel nie uruchamia automatycznie kodu pobranych pluginów. Instalacja, włączenie metadanych i przyznanie uprawnień nie oznaczają wykonania kodu rozszerzenia. Izolowany runtime pluginów pozostaje osobnym zadaniem — nie uruchamiamy niezaufanego kodu Pythona w procesie aplikacji.
+
+### Wymagania poszczególnych funkcji
+
+- Tekstowy chat wymaga co najmniej jednego poprawnie skonfigurowanego klucza API providera.
+- Analiza obrazu i analiza emocji z nagrania wymagają `GEMINI_API_KEY`.
+- Mikrofon wymaga działającego urządzenia audio i PyAudio. Automatyczne rozpoznawanie języka wymaga pobranego lokalnie modelu faster-whisper; zależności opcjonalne: `python -m pip install -r requirements-offline.txt`.
+- TTS wymaga przynajmniej jednego dostępnego silnika i głosu dla wybranego języka. Część silników działa online.
+- Sterowanie robotem wymaga Bleak, aktywnego BLE oraz nowego firmware na odpowiednich hubach. Funkcje fizyczne trzeba sprawdzić na robocie.
+
+**Uruchomienie panelu nie wymaga połączenia z robotem.** Rozmowa AI działa w trybie chat-only; połączenie BLE uruchamia się osobno w zakładce Sterowanie ręczne.
 
 ## Kamera i analiza obrazu
 

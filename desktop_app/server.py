@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlparse
 
 from desktop_app.plugin_manager import PluginError, PluginManager
 from desktop_app.robot_control import RobotControl
+from desktop_app.ai_control import AIControl
 
 APP_DIR = Path(__file__).resolve().parent
 WEB_DIR = APP_DIR / "web"
@@ -16,6 +17,7 @@ WEB_DIR = APP_DIR / "web"
 class RobotRequestHandler(BaseHTTPRequestHandler):
     manager = PluginManager()
     robot = RobotControl()
+    ai = AIControl()
 
     def log_message(self, format_string, *args):
         print("[APP]", format_string % args)
@@ -61,6 +63,12 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
             if parsed.path == "/api/robot/status":
                 self._json(self.robot.status())
                 return
+            if parsed.path == "/api/ai/status":
+                self._json(self.ai.status())
+                return
+            if parsed.path == "/api/ai/memory":
+                self._json(self.ai.memory())
+                return
             if parsed.path == "/api/plugins":
                 self._json({"plugins": self.manager.list_installed()})
                 return
@@ -78,6 +86,10 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
             self._static(parsed.path)
         except PluginError as error:
             self._json({"error": str(error)}, 400)
+        except (ValueError, RuntimeError, TimeoutError, ConnectionError, ImportError) as error:
+            self._json({"error": str(error)}, 400)
+        except Exception as error:
+            self._json({"error": "Błąd usługi: {}".format(error)}, 500)
 
     def do_POST(self):
         parsed = urlparse(self.path)
@@ -101,6 +113,28 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
                 )
             elif parsed.path == "/api/robot/stop":
                 result = self.robot.stop()
+            elif parsed.path == "/api/robot/emotion":
+                result = self.robot.emotion(data.get("emotion", ""))
+            elif parsed.path == "/api/robot/gaze":
+                result = self.robot.gaze(data.get("offset", 0))
+            elif parsed.path == "/api/ai/chat":
+                result = self.ai.chat(data.get("message", ""))
+            elif parsed.path == "/api/ai/voice":
+                result = self.ai.voice(data.get("language", "auto"), data.get("provider", "auto"))
+            elif parsed.path == "/api/ai/vision":
+                result = self.ai.vision(data.get("image", ""), data.get("prompt", "Opisz, co widzisz."))
+            elif parsed.path == "/api/ai/provider":
+                result = self.ai.set_provider(data.get("name", ""))
+            elif parsed.path == "/api/ai/fallback":
+                result = self.ai.set_fallback(data.get("enabled", True))
+            elif parsed.path == "/api/ai/tts":
+                result = self.ai.set_tts(
+                    data.get("enabled"), data.get("provider"), data.get("language")
+                )
+            elif parsed.path == "/api/ai/memory":
+                result = self.ai.remember(data.get("content", ""), data.get("category", "użytkownik"))
+            elif parsed.path == "/api/ai/reset":
+                result = self.ai.reset()
             elif parsed.path == "/api/plugins/enable":
                 result = self.manager.enable(
                     data.get("id", ""), data.get("granted_permissions", [])
@@ -156,6 +190,7 @@ def main():
         print("\nZamykanie panelu...")
     finally:
         server.server_close()
+        RobotRequestHandler.ai.close()
 
 
 if __name__ == "__main__":
