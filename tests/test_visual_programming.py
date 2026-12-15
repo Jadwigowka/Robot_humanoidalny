@@ -148,3 +148,16 @@ def test_motion_tracking_has_black_dots_only_view():
     assert 'classList.toggle("dots-only"' in app
     assert ".camera-stage.dots-only video{visibility:hidden}" in css
     assert "if(!dotsOnly) for(const [a,b] of POSE_CONNECTIONS)" in app
+
+
+def test_motion_tracking_samples_dense_torso_and_leg_silhouette_points():
+    root = Path(__file__).resolve().parents[1]
+    app = (root / "desktop_app" / "web" / "app.js").read_text(encoding="utf-8")
+    html = (root / "desktop_app" / "web" / "index.html").read_text(encoding="utf-8")
+    assert "outputSegmentationMasks:true" in app
+    assert "function sampleSilhouettePoints(mask,landmarks)" in app
+    assert 'band(cx,y,Math.max(tw*0.42,0.025),"klatka")' in app
+    assert '"noga"+side' in app
+    assert "result.segmentationMasks?.[0]" in app
+    assert "DODATKOWE " in app
+    assert "punkty obrysu klatki piersiowej, brzucha, ud i łydek" in html
