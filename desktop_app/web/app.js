@@ -697,6 +697,11 @@ async function motionTrackingFrame() {
   if(!landmarks) {
     state.smoothedPose=null;
     state.smoothedHands=[];
+    state.smoothedFace=null;
+    const overlay=$("#pose-overlay");
+    if(overlay) overlay.getContext("2d")?.clearRect(0,0,overlay.width,overlay.height);
+    const jointOutput=$("#motion-joints");
+    if(jointOutput) jointOutput.textContent="Nie wykryto sylwetki — brak wiarygodnych kątów stawów.";
     const poseStatus=$("#pose-detection-status");
     if(poseStatus) {
       poseStatus.textContent="SZUKAM SYLWETKI…";
