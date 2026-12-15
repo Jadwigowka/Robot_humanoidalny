@@ -134,3 +134,17 @@ def test_motion_tracking_covers_face_hands_full_body_and_joint_readout():
     assert '"Kolano L"' in app and '"Kostka P"' in app
     assert 'CIAŁO ' in app and 'TWARZ ' in app
     assert "updateJointReadout(state.smoothedPose)" in app
+
+
+def test_motion_tracking_has_black_dots_only_view():
+    root = Path(__file__).resolve().parents[1]
+    html = (root / "desktop_app" / "web" / "index.html").read_text(encoding="utf-8")
+    app = (root / "desktop_app" / "web" / "app.js").read_text(encoding="utf-8")
+    css = (root / "desktop_app" / "web" / "style.css").read_text(encoding="utf-8")
+    assert 'id="motion-view-mode"' in html
+    assert 'option value="dots">Same punkty na czarnym tle' in html
+    assert 'value==="dots"' in app
+    assert 'fillStyle="#000000"' in app
+    assert 'classList.toggle("dots-only"' in app
+    assert ".camera-stage.dots-only video{visibility:hidden}" in css
+    assert "if(!dotsOnly) for(const [a,b] of POSE_CONNECTIONS)" in app
