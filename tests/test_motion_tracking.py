@@ -43,23 +43,32 @@ def test_validate_rejects_unsupported_or_unsafe_joint(target, motor, angle):
         validate_joint_target(target, motor, angle)
 
 
-def test_bridge_accepts_only_safe_arm_position_commands():
-    pytest.importorskip("bleak")
-    from bridge_pc import RobotBridge
+def load_bridge_without_bleak(monkeypatch):
+    import sys
+    import types
 
-    RobotBridge._validate_command(3, 5, 0, 30)
-    RobotBridge._validate_command(4, 5, 3, -30)
+    monkeypatch.setitem(
+        sys.modules,
+        "bleak",
+        types.SimpleNamespace(BleakClient=object, BleakScanner=object),
+    )
+    from bridge_pc import RobotBridge
+    return RobotBridge
+
+
+def test_bridge_accepts_only_safe_arm_position_commands(monkeypatch):
+    robot_bridge = load_bridge_without_bleak(monkeypatch)
+    robot_bridge._validate_command(3, 5, 0, 30)
+    robot_bridge._validate_command(4, 5, 3, -30)
 
 
 @pytest.mark.parametrize("target,motor,angle", [
     (1, 0, 30), (2, 0, 30), (3, 1, 30), (4, 3, 91),
 ])
-def test_bridge_rejects_unsafe_position_commands(target, motor, angle):
-    pytest.importorskip("bleak")
-    from bridge_pc import RobotBridge
-
+def test_bridge_rejects_unsafe_position_commands(monkeypatch, target, motor, angle):
+    robot_bridge = load_bridge_without_bleak(monkeypatch)
     with pytest.raises(ValueError):
-        RobotBridge._validate_command(target, 5, motor, angle)
+        robot_bridge._validate_command(target, 5, motor, angle)
 
 
 def test_validate_joint_target_rejects_missing_values():
