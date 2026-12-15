@@ -77,3 +77,11 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .motion-settings label{display:flex;flex-direction:column;gap:6px;color:var(--muted);min-width:170px}
 .motion-settings input{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:9px;font:inherit;width:100%}
 .motion-note{font-size:11px;line-height:1.6}
+
+
+/* Podgląd szkieletu MediaPipe */
+.pose-detection-status{display:flex;align-items:center;gap:8px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--muted);font:600 11px/1.4 ui-monospace,monospace;letter-spacing:.04em}
+.pose-detection-status:before{content:"";width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#8792a2}
+.pose-detection-status.detected{color:#9ce7c2;border-color:#326b54;background:#14291f}
+.pose-detection-status.detected:before{background:#73d6ad;box-shadow:0 0 10px #73d6ad}
+.camera-stage canvas{display:block}

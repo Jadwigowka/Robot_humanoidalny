@@ -40,13 +40,14 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _body(self):
+    def _body(self, max_bytes=16_384):
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             raise PluginError("Nieprawidłowy rozmiar żądania.")
-        if length < 0 or length > 16_384:
-            raise PluginError("Żądanie przekracza limit 16 KB.")
+        if length < 0 or length > max_bytes:
+            limit_label = "7 MB" if max_bytes > 16_384 else "16 KB"
+            raise PluginError(f"Żądanie przekracza limit {limit_label}.")
         try:
             data = json.loads(self.rfile.read(length).decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as error:
@@ -112,7 +113,8 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urlparse(self.path)
         try:
-            data = self._body()
+            body_limit = 7 * 1024 * 1024 if parsed.path == "/api/ai/vision" else 16_384
+            data = self._body(max_bytes=body_limit)
             if parsed.path == "/api/plugins/install":
                 result = self.manager.install(data.get("id", ""))
             elif parsed.path == "/api/plugins/install-github":

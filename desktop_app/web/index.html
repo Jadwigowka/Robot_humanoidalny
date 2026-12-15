@@ -59,6 +59,7 @@
         <div class="section-heading"><div><span class="eyebrow">COMPUTER VISION</span><h2>Kamera i analiza obrazu</h2><p class="muted">Podgląd z kamery komputera i analiza pojedynczej klatki przez Gemini Vision.</p></div></div>
         <div class="camera-panel">
           <div class="camera-stage"><video id="camera-preview" autoplay muted playsinline></video><canvas id="pose-overlay"></canvas></div>
+          <div id="pose-detection-status" class="pose-detection-status">SZKIELET WYŁĄCZONY · Włącz Motion Tracking, aby wykrywać sylwetkę</div>
           <div class="camera-actions"><button class="action" id="camera-start">Włącz kamerę</button><button class="action secondary" id="camera-stop">Wyłącz kamerę</button><button class="action" id="camera-analyze">Przeanalizuj obraz</button></div>
           <input id="vision-prompt" value="Opisz, co widzisz i jakie obiekty rozpoznajesz." maxlength="1000">
           <div id="vision-result" class="vision-result">Kamera jest wyłączona.</div>
