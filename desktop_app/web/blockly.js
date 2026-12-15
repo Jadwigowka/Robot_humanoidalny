@@ -148,6 +148,11 @@
     try {
       localStorage.setItem("robot-studio-blockly-v2", Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace)));
     } catch {}
+    const preview = document.getElementById("python-preview");
+    if (preview && window.RobotBlocks) {
+      try { preview.textContent = window.RobotBlocks.toPython(); }
+      catch (error) { preview.textContent = "Nie można wygenerować kodu: " + error.message; }
+    }
   });
 
   function compileChain(firstBlock, budget, depth) {
@@ -225,8 +230,62 @@
     URL.revokeObjectURL(url);
   }
 
+  function pythonLines(operations, indent = 1) {
+    const pad = "    ".repeat(indent);
+    const lines = [];
+    for (const operation of operations) {
+      switch (operation.type) {
+        case "start":
+          lines.push(pad + "# Początek programu");
+          break;
+        case "wait":
+          lines.push(pad + "time.sleep(" + Number(operation.seconds).toFixed(2).replace(/0+$/, "").replace(/\\.$/, "") + ")");
+          break;
+        case "set_emotion":
+          lines.push(pad + "robot.emotion(" + JSON.stringify(operation.emotion) + ")");
+          break;
+        case "gaze":
+          lines.push(pad + "robot.gaze(" + operation.offset + ")");
+          break;
+        case "motor_target":
+          lines.push(pad + "robot.motor_target(" + operation.target + ", " + operation.motor + ", " + operation.angle + ")");
+          break;
+        case "stop":
+          lines.push(pad + "robot.stop()");
+          break;
+        case "if_distance_below":
+          lines.push(pad + "if distance_cm is not None and distance_cm < " + operation.cm + ":");
+          lines.push(...(operation.then.length ? pythonLines(operation.then, indent + 1) : [pad + "    pass"]));
+          lines.push(pad + "else:");
+          lines.push(...(operation.else.length ? pythonLines(operation.else, indent + 1) : [pad + "    pass"]));
+          break;
+        case "repeat":
+          lines.push(pad + "for _ in range(" + operation.times + "):");
+          lines.push(...(operation.body.length ? pythonLines(operation.body, indent + 1) : [pad + "    pass"]));
+          break;
+      }
+    }
+    return lines;
+  }
+
+  function toPython() {
+    const program = toProgram();
+    return [
+      "# Kod referencyjny Robot Studio — nie jest to Pybricks MicroPython.",
+      "# Uruchomienie wymaga obiektu RobotControl przekazanego jako argument robot.",
+      "# Ruch silników powinien przechodzić przez walidowany adapter i zgodę użytkownika.",
+      "import time",
+      "",
+      "def run(robot, distance_cm=10):",
+      ...pythonLines(program, 1),
+      ""
+    ].join("\\n");
+  }
+
   window.RobotBlocks = {
     toProgram,
+    toPython,
+    resize() { Blockly.svgResize(workspace); },
     exportXml() {
       return Blockly.Xml.domToPrettyText(Blockly.Xml.workspaceToDom(workspace));
     },
