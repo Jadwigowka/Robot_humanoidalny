@@ -67,6 +67,10 @@ def waliduj_komende_pc(cel, komenda, argument_1, argument_2):
         liczba_silnikow = {1: 3, 2: 1, 3: 4, 4: 4}
         return cel in liczba_silnikow and 0 <= argument_1 < liczba_silnikow[cel] and -300 <= argument_2 <= 300
 
+    # Pozycjonowanie barku i łokcia podczas Motion Tracking.
+    if komenda == 5:
+        return cel in (3, 4) and argument_1 in (0, 3) and -90 <= argument_2 <= 90
+
     # Mimika i spojrzenie są dostępne wyłącznie na głowie (kanał 2).
     if cel != KANAL_GLOWY or argument_2 != 0:
         return False
