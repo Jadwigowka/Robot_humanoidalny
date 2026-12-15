@@ -15,6 +15,7 @@ from desktop_app.visual_programming import simulate_program
 from desktop_app.skill_library import SkillLibrary
 from desktop_app.plugin_reviews import PluginReviews
 from desktop_app.ide_integration import get_ide_asset, ide_status
+from desktop_app.ide_runtime import execute_ide_program
 
 APP_DIR = Path(__file__).resolve().parent
 WEB_DIR = APP_DIR / "web"
@@ -139,6 +140,11 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
                 result = self.skills.save(data.get("name", ""), data.get("steps"), data.get("description", ""))
             elif parsed.path == "/api/plugins/review":
                 result = self.reviews.rate(data.get("id", ""), data.get("rating"), data.get("review", ""))
+            elif parsed.path == "/api/ide/execute":
+                result = execute_ide_program(
+                    data.get("program"), self.robot,
+                    physical_approval=data.get("physical_approval", False)
+                )
             elif parsed.path == "/api/robot/connect":
                 result = self.robot.connect()
             elif parsed.path == "/api/robot/disconnect":
