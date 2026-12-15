@@ -219,7 +219,7 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
                 "<p>W katalogu głównym repozytorium wykonaj:</p>"
                 "<pre style='padding:16px;background:#1d2634;border-radius:8px;white-space:pre-wrap'>"
                 "git submodule update --init --recursive"
-                "\\npython tools/build_pybricks_ide.py</pre>"
+                "\npython tools/build_pybricks_ide.py</pre>"
                 "<p>Wymagany jest Node.js 20 lub nowszy oraz dostęp do internetu przy pierwszej kompilacji.</p>"
                 "<p>Po zbudowaniu odśwież tę stronę.</p></body></html>"
             ).encode("utf-8")
