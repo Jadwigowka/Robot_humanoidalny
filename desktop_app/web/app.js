@@ -496,6 +496,8 @@ async function motionTrackingFrame() {
   }
   const landmarks=result.landmarks?.[0];
   if(!landmarks) {
+    state.smoothedPose=null;
+    state.smoothedHands=[];
     const poseStatus=$("#pose-detection-status");
     if(poseStatus) {
       poseStatus.textContent="SZUKAM SYLWETKI…";
@@ -591,8 +593,15 @@ $("#motion-start").addEventListener("click",async()=>{
     $("#motion-start").disabled=false;
     $("#motion-status").textContent="Nie udało się uruchomić śledzenia: "+error.message;
     toast(error.message);
-    if(state.motionTask) { try { state.motionTask.close(); } catch {} state.motionTask=null; state.poseModule=null; }
+    if(state.motionTask) { try { state.motionTask.close(); } catch {} state.motionTask=null; }
+    if(state.handTask) { try { state.handTask.close(); } catch {} state.handTask=null; }
+    state.smoothedPose=null; state.smoothedHands=[]; state.poseModule=null;
   }
+});
+["motion-smoothing","motion-confidence"].forEach(id=>{
+  const input=$("#"+id), output=input?.parentElement.querySelector("output");
+  if(!input||!output) return;
+  input.addEventListener("input",()=>output.value=Number(input.value).toFixed(2));
 });
 $("#motion-stop").addEventListener("click",()=>stopMotionTracking(true));
 
