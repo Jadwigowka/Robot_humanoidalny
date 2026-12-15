@@ -196,7 +196,7 @@ class PluginManager:
         if not isinstance(repository, str) or not re.fullmatch(
             r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}", repository
         ):
-            raise PluginError("Podaj repozytorium w formacie wlasciciel/nazwa.")
+            raise PluginError("Nieprawidłowy format repozytorium. Użyj właściciel/nazwa.")
         if not isinstance(ref, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}", ref):
             raise PluginError("Nieprawidłowa nazwa gałęzi lub tagu.")
         subdirectory = str(subdirectory or "").strip("/")
