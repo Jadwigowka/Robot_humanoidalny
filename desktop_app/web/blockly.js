@@ -239,7 +239,7 @@
           lines.push(pad + "# Początek programu");
           break;
         case "wait":
-          lines.push(pad + "time.sleep(" + Number(operation.seconds).toFixed(2).replace(/0+$/, "").replace(/\\.$/, "") + ")");
+          lines.push(pad + "time.sleep(" + Number(operation.seconds).toFixed(2).replace(/0+$/, "").replace(/\.$/, "") + ")");
           break;
         case "set_emotion":
           lines.push(pad + "robot.emotion(" + JSON.stringify(operation.emotion) + ")");
@@ -279,7 +279,7 @@
       "def run(robot, distance_cm=10):",
       ...pythonLines(program, 1),
       ""
-    ].join("\\n");
+    ].join("\n");
   }
 
   window.RobotBlocks = {
