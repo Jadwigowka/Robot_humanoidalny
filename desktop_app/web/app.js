@@ -89,7 +89,9 @@ document.addEventListener("click",async event=>{
     return;
   }
   if(event.target.closest("#robot-stop")){
-    await stopActiveMotor();
+    if(state.motorTimer) clearInterval(state.motorTimer);
+    state.motorTimer=null;
+    state.activeMotor=null;
     try{await api("/api/robot/stop",{method:"POST",body:"{}"});toast("Wysłano STOP do wszystkich hubów.");}
     catch(error){toast(error.message);}
     return;
