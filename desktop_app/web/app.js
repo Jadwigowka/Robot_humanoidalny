@@ -61,7 +61,8 @@ async function loadIDEStatus() {
     statusNode.textContent="Nie można sprawdzić stanu IDE: "+error.message;
   }
 }
-\nasync function loadRobotStatus() {
+
+async function loadRobotStatus() {
   try {
     const status=await api("/api/robot/status");
     $("#robot-status").textContent=status.connected?"Połączono z hubem":"Robot niepołączony";
