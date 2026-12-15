@@ -8,6 +8,8 @@ PYBRICKS_UUID = "c5f50002-8280-46da-89f4-6d8051e4aeef"
 HUB_NAME = "Pybricks Hub"
 TARGETS = (1, 2, 3, 4, 6)
 HEAD_CHANNEL = 2
+MOTOR_COMMAND = 4
+MAX_MANUAL_SPEED = 300
 
 # ID muszą odpowiadać KODY_EMOCJI w Huby/head.py.
 EMOTION_CODES = {
@@ -97,6 +99,13 @@ class RobotBridge:
             if arg1 != 0 or arg2 != 0:
                 raise ValueError("STOP nie przyjmuje argumentów.")
             return
+        if command == 4:
+            motor_counts = {1: 3, 2: 1, 3: 4, 4: 4}
+            if target not in motor_counts or not 0 <= arg1 < motor_counts[target]:
+                raise ValueError("Nieprawidłowy numer silnika dla wybranego modułu.")
+            if not -MAX_MANUAL_SPEED <= arg2 <= MAX_MANUAL_SPEED:
+                raise ValueError("Prędkość musi mieścić się w zakresie -300..300.")
+            return
         if target != HEAD_CHANNEL or arg2 != 0:
             raise ValueError("Ta komenda może sterować wyłącznie głową.")
         if command == 2 and 0 <= arg1 < len(EMOTION_CODES):
@@ -136,6 +145,17 @@ class RobotBridge:
     async def send_gaze(self, horizontal_offset):
         offset = max(-100, min(100, int(horizontal_offset)))
         return await self.send_command(HEAD_CHANNEL, 3, offset, 0)
+
+    async def send_motor(self, target, motor_index, speed):
+        """Steruje jednym silnikiem; speed=0 zatrzymuje i trzyma silnik."""
+        return await self.send_command(
+            int(target), MOTOR_COMMAND, int(motor_index),
+            max(-MAX_MANUAL_SPEED, min(MAX_MANUAL_SPEED, int(speed)))
+        )
+
+    async def emergency_stop(self):
+        """Wysyła STOP do wszystkich modułów."""
+        return await self.send_command(6, 0, 0, 0)
 
     async def disconnect(self):
         if self.client and self.client.is_connected:
