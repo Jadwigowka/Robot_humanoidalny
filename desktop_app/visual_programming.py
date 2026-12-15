@@ -45,6 +45,8 @@ def _validate_sequence(program, budget, depth):
             raise ValueError(f"Nieobsługiwany blok na pozycji {index}.")
 
         kind = block["type"]
+        if kind == "start" and depth != 0:
+            raise ValueError("Blok startu może wystąpić wyłącznie na głównym poziomie.")
         if kind in {"start", "stop"}:
             validated.append({"type": kind})
         elif kind == "wait":
@@ -80,9 +82,9 @@ def _validate_sequence(program, budget, depth):
             validated.append({"type": kind, "offset": offset})
         elif kind == "motor_target":
             target, motor, angle = block.get("target"), block.get("motor"), block.get("angle")
-            if target not in (3, 4) or isinstance(target, bool):
+            if isinstance(target, bool) or not isinstance(target, int) or target not in (3, 4):
                 raise ValueError("Kanał ramienia musi wynosić 3 lub 4.")
-            if motor not in (0, 3) or isinstance(motor, bool):
+            if isinstance(motor, bool) or not isinstance(motor, int) or motor not in (0, 3):
                 raise ValueError("Dozwolony silnik to bark (0) lub łokieć (3).")
             validated.append({
                 "type": kind, "target": target, "motor": motor,
