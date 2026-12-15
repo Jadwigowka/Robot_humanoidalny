@@ -47,6 +47,22 @@ class RobotControl:
     def stop(self):
         return self._run(self._stop(), timeout=12)
 
+    async def _emotion(self, emotion):
+        if not self.bridge or not self.bridge.client or not self.bridge.client.is_connected:
+            raise ConnectionError("Najpierw połącz się z głównym hubem.")
+        return await self.bridge.send_emotion(emotion)
+
+    def emotion(self, emotion):
+        return self._run(self._emotion(str(emotion)), timeout=12)
+
+    async def _gaze(self, offset):
+        if not self.bridge or not self.bridge.client or not self.bridge.client.is_connected:
+            raise ConnectionError("Najpierw połącz się z głównym hubem.")
+        return await self.bridge.send_gaze(int(offset))
+
+    def gaze(self, offset):
+        return self._run(self._gaze(offset), timeout=12)
+
     async def _disconnect(self):
         if self.bridge:
             await self.bridge.disconnect()
