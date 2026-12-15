@@ -244,6 +244,21 @@ document.addEventListener("click",async event=>{
       toast("Plugin pobrany i zainstalowany jako wyłączony.");
       await refresh(); return;
     }
+    if(event.target.closest("#emotion-connect")) {
+      await post("/api/robot/connect");
+      toast("Połączono z głównym hubem.");
+      await loadRobotStatus(); return;
+    }
+    if(event.target.closest("#emotion-disconnect")) {
+      await post("/api/robot/disconnect");
+      toast("Rozłączono główny hub.");
+      await loadRobotStatus(); return;
+    }
+    if(event.target.closest("#emotion-stop")) {
+      await post("/api/robot/stop");
+      toast("Wysłano awaryjny STOP.");
+      await loadRobotStatus(); return;
+    }
     if(event.target.closest("#robot-connect")) {
       await post("/api/robot/connect"); toast("Połączono z hubem."); await loadRobotStatus(); return;
     }
