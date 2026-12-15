@@ -31,7 +31,9 @@ jobs:
       - name: Compile all Python files
         run: python -m compileall -q .
       - name: Check desktop JavaScript syntax
-        run: node --check desktop_app/web/app.js
+        run: |
+          node --check desktop_app/web/app.js
+          node --check desktop_app/web/blockly.js
       - name: Test provider fallback and JSON fallback
         run: python -m pytest -q tests/test_provider_manager.py
       - name: Test emotion mapping and simulator
@@ -48,3 +50,5 @@ jobs:
         run: python -m pytest -q tests/test_robot_studio_expansion.py
       - name: Test Motion Tracking geometry and safety
         run: python -m pytest -q tests/test_motion_tracking.py
+      - name: Test visual programming blocks
+        run: python -m pytest -q tests/test_visual_programming.py

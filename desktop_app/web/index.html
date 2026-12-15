@@ -77,9 +77,13 @@
             <label class="inline-check"><input id="motion-invert-left" type="checkbox"> Odwróć lewe ramię</label>
             <label class="inline-check"><input id="motion-invert-right" type="checkbox"> Odwróć prawe ramię</label>
           </div>
+          <div class="motion-settings">
+            <label class="motion-slider">Wygładzanie ruchu <input id="motion-smoothing" type="range" min="0.1" max="1" step="0.05" value="0.35"><output for="motion-smoothing">0.35</output></label>
+            <label class="motion-slider">Próg pewności punktów <input id="motion-confidence" type="range" min="0.3" max="0.9" step="0.05" value="0.6"><output for="motion-confidence">0.60</output></label>
+          </div>
           <div class="camera-actions"><button class="action" id="motion-start">Uruchom podgląd szkieletu</button><button class="action danger" id="motion-stop" disabled>Zatrzymaj śledzenie</button></div>
           <div id="motion-status" class="vision-result">Śledzenie wyłączone. Włącz kamerę; podgląd szkieletu nie wymaga huba.</div>
-          <p class="muted motion-note">Model MediaPipe jest pobierany z CDN przy pierwszym uruchomieniu. Obraz z kamery jest przetwarzany lokalnie w przeglądarce. W trybie podglądu nie jest wymagany hub i nie są wysyłane komendy do robota; kąty stawów są wysyłane dopiero po włączeniu sterowania fizycznego. W tej wersji obsługiwane są barki i łokcie, nie nadgarstki, nogi ani chód.</p>
+          <p class="muted motion-note">Model MediaPipe jest pobierany z CDN przy pierwszym uruchomieniu. Obraz z kamery jest przetwarzany lokalnie w przeglądarce. W trybie podglądu nie jest wymagany hub i nie są wysyłane komendy do robota; kąty stawów są wysyłane dopiero po włączeniu sterowania fizycznego. Model Full śledzi 33 punkty ciała, a Hand Landmarker dodaje do 21 punktów na każdej dłoni. Sterowanie silnikami nadal mapuje wyłącznie barki i łokcie; pozostałe punkty są na razie widoczne w podglądzie.</p>
         </section>
         <div class="notice"><strong>Prywatność</strong><p>Podgląd jest pobierany przez przeglądarkę. Dopiero po naciśnięciu „Przeanalizuj obraz” pojedyncza klatka zostaje wysłana do skonfigurowanego Gemini Vision. Motion Tracking przetwarza obraz lokalnie w przeglądarce.</p></div>
       </section>
@@ -118,7 +122,26 @@
       <section id="view-behaviors" class="view hidden">
         <div class="section-heading"><div><span class="eyebrow">PERSONALITY / AUTOMATION</span><h2>Zachowania AI</h2><p class="muted">Osobowość, inicjowanie rozmowy, symulator blokowy i biblioteka umiejętności.</p></div></div>
         <article class="motor-panel"><h3>Osobowość</h3><label>Profil<select id="personality-profile"><option value="neutral">Neutralny</option><option value="friendly">Przyjazny</option><option value="curious">Dociekliwy</option><option value="formal">Formalny</option><option value="playful">Żartobliwy</option></select></label><button class="action" id="personality-save">Zapisz profil</button><label class="inline-check"><input id="proactive-enabled" type="checkbox"> Pozwól robotowi samodzielnie inicjować rozmowę</label><p class="muted">Domyślnie wyłączone. Wymaga 5 minut bezczynności i respektuje ciszę nocną 22:00–08:00. Automatyczny wyzwalacz zdarzeń nie jest jeszcze podłączony.</p><button class="action secondary" id="proactive-save">Zapisz ustawienie</button></article>
-        <article class="motor-panel"><h3>Programowanie blokowe — symulator</h3><p class="muted">Program w formacie JSON. Symulacja nie steruje silnikami.</p><textarea id="visual-program" rows="7">[{"type":"start"},{"type":"if_distance_below","cm":20},{"type":"set_emotion","emotion":"surprised"},{"type":"stop"}]</textarea><label>Odległość testowa (cm)<input id="visual-distance" type="number" min="1" max="500" value="10"></label><button class="action" id="visual-run">Uruchom symulację</button><pre id="visual-output" class="plugin-output">Wynik pojawi się tutaj.</pre></article>
+        <article class="motor-panel block-editor-panel">
+          <h3>Programowanie blokowe</h3>
+          <p class="muted">Układaj bloki i uruchamiaj program w symulatorze. Ten tryb nie wysyła komend do silników.</p>
+          <div class="block-editor-toolbar">
+            <label>Odległość testowa (cm)<input id="visual-distance" type="number" min="1" max="500" value="10"></label>
+            <button class="action" id="visual-run">Uruchom symulację</button>
+            <button class="action secondary" id="visual-reset">Przywróć przykład</button>
+          </div>
+          <xml id="blockly-toolbox" style="display:none">
+            <category name="Sterowanie" categorystyle="logic_category">
+              <block type="robot_start"></block><block type="robot_wait"></block><block type="robot_if_distance"></block><block type="robot_stop"></block>
+            </category>
+            <category name="AI i emocje" categorystyle="colour_category">
+              <block type="robot_emotion"></block>
+            </category>
+          </xml>
+          <div id="blockly-workspace" class="blockly-workspace" aria-label="Edytor programu blokowego"></div>
+          <textarea id="visual-program" class="hidden" rows="5">[{"type":"start"},{"type":"if_distance_below","cm":20},{"type":"set_emotion","emotion":"surprised"},{"type":"stop"}]</textarea>
+          <pre id="visual-output" class="plugin-output">Wynik symulacji pojawi się tutaj.</pre>
+        </article>
         <article class="motor-panel"><h3>Biblioteka umiejętności</h3><p class="muted">Zapisuje demonstracje jako dane. Nie wykonuje ich na robocie.</p><label>Nazwa<input id="skill-name" maxlength="60" placeholder="np. powitanie"></label><label>Opis<input id="skill-description" maxlength="500"></label><label>Kroki JSON<textarea id="skill-steps" rows="4">[{"action":"emotion","emotion":"happy"}]</textarea></label><button class="action" id="skill-save">Zapisz demonstrację</button><div id="skill-list" class="memory-list"></div></article>
       </section>
       <section id="view-plugins" class="view hidden">
@@ -133,6 +156,8 @@
     </main>
   </div>
   <div id="toast" class="toast" role="status"></div>
+  <script src="https://unpkg.com/blockly@11.2.2/blockly.min.js"></script>
+  <script src="/blockly.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>
