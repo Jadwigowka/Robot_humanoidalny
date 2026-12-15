@@ -68,6 +68,16 @@ function switchProgramTab(name) {
   }
 }
 
+document.querySelectorAll("[data-program-tab]").forEach(button => {
+  button.addEventListener("keydown", event => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const next = event.key === "ArrowRight" ? "pybricks" : "blocks";
+    switchProgramTab(next);
+    $("#tab-" + (next === "blocks" ? "blocks" : "pybricks"))?.focus();
+  });
+});
+
 function updatePythonPreview() {
   const preview = $("#python-preview");
   if (!preview || !window.RobotBlocks) return;
