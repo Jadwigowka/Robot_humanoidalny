@@ -339,7 +339,3 @@ class TTS:
             "pyttsx3":importlib.util.find_spec("pyttsx3") is not None,"edge-tts":importlib.util.find_spec("edge_tts") is not None,
             "gtts":importlib.util.find_spec("gtts") is not None},
             "piper_models":list(cfg.get("piper_models",{})), "local_languages":cls.languages()}
-    @classmethod
-    def stop(cls):
-        with cls._lock:
-            if cls._engine is not None: cls._engine.stop()
