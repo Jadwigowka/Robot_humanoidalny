@@ -8,10 +8,12 @@ on:
       - feature/plugin-platform-marketplace
       - feature/github-marketplace-manual-control
       - feature/robot-studio-unified-app
+      - feature/plugin-code-runtime
       - fix/audit-bugs
   pull_request:
     branches:
       - master
+      - feature/github-marketplace-manual-control
 
 jobs:
   provider-tests:
