@@ -10,6 +10,10 @@ from desktop_app.plugin_manager import PluginError, PluginManager
 from desktop_app.plugin_runtime import PluginRuntime
 from desktop_app.robot_control import RobotControl
 from desktop_app.ai_control import AIControl
+from ai.personality import PersonalityManager
+from desktop_app.visual_programming import simulate_program
+from desktop_app.skill_library import SkillLibrary
+from desktop_app.plugin_reviews import PluginReviews
 
 APP_DIR = Path(__file__).resolve().parent
 WEB_DIR = APP_DIR / "web"
@@ -20,6 +24,9 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
     runtime = PluginRuntime(manager)
     robot = RobotControl()
     ai = AIControl()
+    personality = PersonalityManager()
+    skills = SkillLibrary()
+    reviews = PluginReviews()
 
     def log_message(self, format_string, *args):
         print("[APP]", format_string % args)
@@ -61,6 +68,15 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
                     "execution_mode": "approved-subprocess",
                     "robot": self.robot.status(),
                 })
+                return
+            if parsed.path == "/api/personality":
+                self._json(self.personality.status())
+                return
+            if parsed.path == "/api/skills":
+                self._json({"skills": self.skills.list()})
+                return
+            if parsed.path == "/api/plugin-reviews":
+                self._json(self.reviews.summary(query.get("id", [""])[0]))
                 return
             if parsed.path == "/api/robot/status":
                 self._json(self.robot.status())
@@ -104,6 +120,16 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
                     data.get("repository", ""), data.get("ref", "main"),
                     data.get("subdirectory", "")
                 )
+            elif parsed.path == "/api/personality/profile":
+                result = self.personality.set_profile(data.get("profile", ""))
+            elif parsed.path == "/api/personality/proactive":
+                result = self.personality.set_proactive(data.get("enabled"))
+            elif parsed.path == "/api/visual-programming/simulate":
+                result = simulate_program(data.get("program"), data.get("distance_cm"))
+            elif parsed.path == "/api/skills/save":
+                result = self.skills.save(data.get("name", ""), data.get("steps"), data.get("description", ""))
+            elif parsed.path == "/api/plugins/review":
+                result = self.reviews.rate(data.get("id", ""), data.get("rating"), data.get("review", ""))
             elif parsed.path == "/api/robot/connect":
                 result = self.robot.connect()
             elif parsed.path == "/api/robot/disconnect":
