@@ -65,7 +65,7 @@ class AIControl:
             raise ValueError("Nieprawidłowe dane obrazu.") from error
         if not image_data or len(image_data) > 5 * 1024 * 1024:
             raise ValueError("Obraz musi mieć od 1 bajta do 5 MB.")
-        if not (image_data.startswith(b"\\xff\\xd8") or image_data.startswith(b"\\x89PNG\\r\\n\\x1a\\n") or image_data.startswith(b"RIFF")):
+        if not (image_data.startswith(b"\xff\xd8") or image_data.startswith(b"\x89PNG\r\n\x1a\n") or image_data.startswith(b"RIFF")):
             raise ValueError("Obsługiwane formaty obrazu: JPEG, PNG i WebP.")
         if not isinstance(prompt, str) or len(prompt) > 1000:
             raise ValueError("Pytanie do obrazu jest nieprawidłowe.")
