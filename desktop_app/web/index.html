@@ -77,9 +77,13 @@
             <label class="inline-check"><input id="motion-invert-left" type="checkbox"> Odwróć lewe ramię</label>
             <label class="inline-check"><input id="motion-invert-right" type="checkbox"> Odwróć prawe ramię</label>
           </div>
+          <div class="motion-settings">
+            <label class="motion-slider">Wygładzanie ruchu <input id="motion-smoothing" type="range" min="0.1" max="1" step="0.05" value="0.35"><output for="motion-smoothing">0.35</output></label>
+            <label class="motion-slider">Próg pewności punktów <input id="motion-confidence" type="range" min="0.3" max="0.9" step="0.05" value="0.6"><output for="motion-confidence">0.60</output></label>
+          </div>
           <div class="camera-actions"><button class="action" id="motion-start">Uruchom podgląd szkieletu</button><button class="action danger" id="motion-stop" disabled>Zatrzymaj śledzenie</button></div>
           <div id="motion-status" class="vision-result">Śledzenie wyłączone. Włącz kamerę; podgląd szkieletu nie wymaga huba.</div>
-          <p class="muted motion-note">Model MediaPipe jest pobierany z CDN przy pierwszym uruchomieniu. Obraz z kamery jest przetwarzany lokalnie w przeglądarce. W trybie podglądu nie jest wymagany hub i nie są wysyłane komendy do robota; kąty stawów są wysyłane dopiero po włączeniu sterowania fizycznego. W tej wersji obsługiwane są barki i łokcie, nie nadgarstki, nogi ani chód.</p>
+          <p class="muted motion-note">Model MediaPipe jest pobierany z CDN przy pierwszym uruchomieniu. Obraz z kamery jest przetwarzany lokalnie w przeglądarce. W trybie podglądu nie jest wymagany hub i nie są wysyłane komendy do robota; kąty stawów są wysyłane dopiero po włączeniu sterowania fizycznego. Model Full śledzi 33 punkty ciała, a Hand Landmarker dodaje do 21 punktów na każdej dłoni. Sterowanie silnikami nadal mapuje wyłącznie barki i łokcie; pozostałe punkty są na razie widoczne w podglądzie.</p>
         </section>
         <div class="notice"><strong>Prywatność</strong><p>Podgląd jest pobierany przez przeglądarkę. Dopiero po naciśnięciu „Przeanalizuj obraz” pojedyncza klatka zostaje wysłana do skonfigurowanego Gemini Vision. Motion Tracking przetwarza obraz lokalnie w przeglądarce.</p></div>
       </section>
