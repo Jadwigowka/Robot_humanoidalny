@@ -68,6 +68,8 @@ class PluginRuntime:
                     import resource
                     def limits():
                         resource.setrlimit(resource.RLIMIT_CPU, (3, 3))
+                        if hasattr(resource, "RLIMIT_AS"):
+                            resource.setrlimit(resource.RLIMIT_AS, (512 * 1024 * 1024, 512 * 1024 * 1024))
                         resource.setrlimit(resource.RLIMIT_FSIZE, (5 * 1024 * 1024, 5 * 1024 * 1024))
                         resource.setrlimit(resource.RLIMIT_NOFILE, (32, 32))
                         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
