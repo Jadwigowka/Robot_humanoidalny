@@ -144,7 +144,10 @@ async function loadRobotStatus() {
     const label=status.connected?"Połączono z hubem":"Robot niepołączony";
     if($("#robot-status")) $("#robot-status").textContent=label;
     if($("#emotion-robot-status")) $("#emotion-robot-status").textContent=label;
-  } catch(error) { $("#robot-status").textContent=error.message; }
+  } catch(error) {
+    if($("#robot-status")) $("#robot-status").textContent=error.message;
+    if($("#emotion-robot-status")) $("#emotion-robot-status").textContent=error.message;
+  }
 }
 async function sendMotor(target,motor,speed) {
   return post("/api/robot/motor",{target,motor,speed});
