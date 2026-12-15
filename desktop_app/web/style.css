@@ -137,3 +137,87 @@ button:disabled{opacity:.55;cursor:not-allowed}
   .ide-frame-wrap{height:calc(100vh - 390px);min-height:540px}
   .ide-statusbar{align-items:flex-start;flex-direction:column}
 }
+
+
+/* Nawigacja: osobne obszary robota i programowania */
+.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;overscroll-behavior:contain}
+.sidebar .nav-label{margin-top:20px;padding-top:10px;border-top:1px solid #263242}
+.nav{width:100%;min-height:40px}
+.nav.active{color:#f2f6ff;background:#26364b}
+@media(max-width:720px){
+  .sidebar{position:relative;height:auto;overflow:visible}
+  .sidebar .nav-label{display:none}
+  .sidebar{display:flex;flex-direction:row;align-items:center;gap:4px;overflow-x:auto;white-space:nowrap}
+  .brand{flex:0 0 auto;padding:0 12px 0 0}
+  .sidebar .nav{width:auto;flex:0 0 auto}
+  .sidebar-bottom{display:none}
+}
+
+/* Osobna zakładka emocji */
+.emotion-statusbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0;padding:12px 15px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.emotion-current{font-size:12px;color:var(--blue)}
+.emotion-page-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.emotion-tile{min-width:0;min-height:116px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--text);text-align:left;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.emotion-tile:hover{background:#202b3b;border-color:#536b8e;transform:translateY(-2px)}
+.emotion-tile.selected{background:#263a58;border-color:#8eb5ff;box-shadow:0 0 0 1px #8eb5ff55 inset}
+.emotion-tile strong{font-size:14px}
+.emotion-tile small{font-size:11px;color:var(--muted);line-height:1.35}
+.emotion-symbol{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#26364d;color:#c7d9ff;font-size:19px;font-weight:700}
+.emotion-gaze-panel{display:grid;grid-template-columns:1fr minmax(180px,1.3fr) auto;align-items:center;gap:14px;margin-top:16px}
+.emotion-gaze-panel h3{margin:0}
+.emotion-gaze-panel p{margin:3px 0 0}
+.emotion-gaze-panel label{display:flex;justify-content:space-between;gap:10px;color:var(--muted)}
+.emotion-gaze-panel input{width:100%;accent-color:var(--blue)}
+.gaze-scale{display:flex;justify-content:space-between;grid-column:2;color:var(--muted);font-size:10px}
+.emotion-gaze-panel button{grid-column:3;grid-row:1 / span 3}
+@media(max-width:1100px){.emotion-page-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){
+  .emotion-page-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .emotion-gaze-panel{grid-template-columns:1fr}
+  .emotion-gaze-panel button,.gaze-scale{grid-column:1;grid-row:auto}
+}
+
+/* Wspólna przestrzeń Blockly / Pybricks */
+.program-status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px;padding:8px 11px;border:1px solid var(--line);border-radius:20px;background:var(--panel)}
+.program-status-dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.program-tabs{display:flex;gap:6px;padding:5px;background:#121923;border:1px solid var(--line);border-radius:11px;margin:12px 0 16px;width:max-content;max-width:100%}
+.program-tab{border:0;background:transparent;color:var(--muted);padding:10px 18px;border-radius:8px;font:inherit;font-size:13px;cursor:pointer}
+.program-tab.active{background:#2b3d56;color:#f2f6ff;box-shadow:0 1px 5px #0005}
+.program-panel{min-width:0}
+.program-panel-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin:8px 0 12px}
+.program-panel-heading h3{margin:0;font-size:17px}
+.program-panel-heading p{margin:4px 0 0}
+.blockly-shell{background:#111923;border:1px solid var(--line);border-radius:12px;padding:8px}
+.blockly-workspace{height:620px;min-height:420px;border:0;background:#111923}
+.program-lower-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.program-output-card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.program-card-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.program-card-heading h4{margin:0;font-size:13px}
+.subtle-tag{font-size:9px;letter-spacing:1px;color:var(--green)}
+.inline-actions{display:flex;gap:6px}
+.code-warning{font-size:11px;line-height:1.5;color:#e5cda9;margin:0 0 10px}
+.python-preview{min-height:180px;max-height:360px;overflow:auto;white-space:pre;tab-size:4;background:#0d121a;border:1px solid var(--line);border-radius:8px;padding:12px;color:#c5d9f4;font:11px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}
+.program-output-card .plugin-output{min-height:180px;max-height:360px}
+.program-footnote{font-size:11px;line-height:1.6;margin:12px 2px}
+.program-panel .ide-heading{margin:10px 0 12px}
+.program-panel .ide-frame-wrap{height:calc(100vh - 350px);min-height:620px}
+@media(max-width:900px){.program-lower-grid{grid-template-columns:1fr}.program-panel-heading{align-items:stretch}}
+@media(max-width:720px){
+  .program-tabs{width:100%}
+  .program-tab{flex:1;padding:10px 8px}
+  .blockly-workspace{height:500px;min-height:360px}
+  .program-panel .ide-frame-wrap{height:calc(100vh - 420px);min-height:520px}
+}
+
+.emotion-status-info{display:flex;flex-direction:column;gap:4px;min-width:190px}
+.emotion-connect-actions{display:flex;gap:7px;flex-wrap:wrap}
+@media(max-width:600px){.emotion-connect-actions{width:100%}.emotion-connect-actions .action{flex:1}}
+
+/* Rozszerzony podgląd wszystkich głównych grup stawów */
+.motion-joints{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font:11px/1.8 ui-monospace,monospace;overflow-wrap:anywhere}
+
+/* Minimalistyczny tryb mocap: wyłącznie punkty na czarnym tle */
+.camera-stage.dots-only{background:#000}
+.camera-stage.dots-only video{visibility:hidden}
+.camera-stage.dots-only canvas{background:#000}
+#motion-view-mode{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:9px;font:inherit;width:100%}

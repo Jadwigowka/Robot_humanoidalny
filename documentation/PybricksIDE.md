@@ -103,3 +103,16 @@ Edytor blokowy zapisuje XML lokalnie w przeglądarce i udostępnia import oraz e
 - zatrzymanie programu.
 
 Walidator serwerowy kontroluje liczbę bloków, głębokość zagnieżdżenia, zakresy liczbowe i limity pętli. Symulator wykonuje tylko wybraną gałąź warunku i rozwija pętle do śladu kroków. Żaden blok nie wysyła poleceń do silników.
+
+
+## Układ programowania i emocji
+
+Panel Robot Studio ma jedną zakładkę **Programowanie** z dwoma przełączanymi edytorami:
+- **Blockly** — edytor blokowy z warunkami, pętlami, emocjami, spojrzeniem i pozycjonowaniem ramion w symulacji. Układ jest zapisywany lokalnie jako XML.
+- **Python / Pybricks Code** — osadzony upstreamowy edytor Pybricks Code.
+
+Blockly może wygenerować plik `.py` jako kod referencyjny dla obiektu `RobotControl` działającego po stronie komputera. To nie jest Pybricks MicroPython i nie można uruchomić tego pliku bezpośrednio na LEGO Hub. Generator nie uruchamia kodu; fizyczne wykonanie nadal wymaga osobnego adaptera, walidacji i zgody.
+
+## Emocje i mimika
+
+Sterowanie emocjami przeniesiono do osobnej zakładki **Emocje i mimika**. Widok pokazuje wszystkie 15 nazw z `EMOTION_CODES` w `bridge_pc.py`, z polskimi nazwami i krótkimi opisami. Wybór emocji wysyła istniejącą komendę do głównego huba. Status połączenia jest widoczny w tej zakładce. Sterowanie spojrzeniem jest dostępne w tym samym widoku.
