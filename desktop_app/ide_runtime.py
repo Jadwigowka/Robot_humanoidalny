@@ -4,6 +4,7 @@ Nie wykonuje kodu Python. Przyjmuje wyłącznie listę jawnie dozwolonych
 operacji, waliduje cały program przed pierwszym działaniem i wymaga
 osobnej zgody na ruch silników.
 """
+import math
 import time
 
 MAX_STEPS = 40
@@ -43,7 +44,7 @@ def validate_ide_program(program, physical_approval=False):
             seconds = operation.get("seconds")
             if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
                 raise ValueError(f"Czas w operacji {index} musi być liczbą.")
-            if not 0 <= seconds <= MAX_WAIT_PER_STEP:
+            if not math.isfinite(seconds) or not 0 <= seconds <= MAX_WAIT_PER_STEP:
                 raise ValueError(f"Czas pojedynczej pauzy nie może przekraczać {MAX_WAIT_PER_STEP} s.")
             total_wait += seconds
             validated.append({"type": kind, "seconds": float(seconds)})
