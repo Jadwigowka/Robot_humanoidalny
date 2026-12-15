@@ -145,7 +145,7 @@
           <div id="vision-result" class="vision-result">Kamera jest wyłączona.</div>
         </div>
         <section class="motion-panel">
-          <div class="section-heading"><div><span class="eyebrow">LIVE POSE CONTROL</span><h2>Motion Tracking — naśladowanie ruchów</h2><p class="muted">Śledzi oba ramiona i steruje barkami oraz łokciami robota.</p></div></div>
+          <div class="section-heading"><div><span class="eyebrow">LIVE POSE CONTROL</span><h2>Motion Tracking — naśladowanie ruchów</h2><p class="muted">Śledzi całe ciało, szczegółową siatkę twarzy i palce obu dłoni. Sterowanie silnikami pozostaje osobną, ograniczoną funkcją.</p></div></div>
           <div class="notice"><strong>Dwa tryby pracy</strong><p><b>Podgląd szkieletu:</b> działa bez połączenia z hubem i nie wysyła żadnych komend do silników. <b>Sterowanie robotem:</b> wymaga połączenia z hubem i osobnego potwierdzenia zgody. Przed ruchem fizycznym ustaw robota w bezpiecznej pozycji; zakres celów to domyślnie ±35° (maksymalnie ±90°).</p></div>
           <label class="motion-consent"><input id="motion-enable-robot" type="checkbox"> Włącz sterowanie fizycznym robotem (opcjonalne)</label>
           <label class="motion-consent"><input id="motion-consent" type="checkbox"> Potwierdzam zgodę na ruch silników (wymagane tylko przy sterowaniu)</label>
@@ -163,7 +163,8 @@
           </div>
           <div class="camera-actions"><button class="action" id="motion-start">Uruchom podgląd szkieletu</button><button class="action danger" id="motion-stop" disabled>Zatrzymaj śledzenie</button></div>
           <div id="motion-status" class="vision-result">Śledzenie wyłączone. Włącz kamerę; podgląd szkieletu nie wymaga huba.</div>
-          <p class="muted motion-note">Model MediaPipe jest pobierany z CDN przy pierwszym uruchomieniu. Obraz z kamery jest przetwarzany lokalnie w przeglądarce. W trybie podglądu nie jest wymagany hub i nie są wysyłane komendy do robota; kąty stawów są wysyłane dopiero po włączeniu sterowania fizycznego. Model Full śledzi 33 punkty ciała, a Hand Landmarker dodaje do 21 punktów na każdej dłoni. Sterowanie silnikami nadal mapuje wyłącznie barki i łokcie; pozostałe punkty są na razie widoczne w podglądzie.</p>
+          <div id="motion-joints" class="motion-joints" aria-live="polite">Kąty stawów pojawią się po wykryciu sylwetki.</div>
+          <p class="muted motion-note">Model MediaPipe jest pobierany z CDN przy pierwszym uruchomieniu. Obraz z kamery jest przetwarzany lokalnie w przeglądarce. W trybie podglądu nie jest wymagany hub i nie są wysyłane komendy do robota; kąty stawów są wysyłane dopiero po włączeniu sterowania fizycznego. Pose Landmarker śledzi 33 punkty całego ciała, Hand Landmarker do 21 punktów na każdej dłoni, a Face Landmarker do 478 punktów twarzy. Panel pokazuje kąty barków, łokci, bioder, kolan i kostek. Sterowanie fizyczne nadal mapuje wyłącznie barki i łokcie — pozostałe stawy są analizowane i wyświetlane, ale nie poruszają robotem.</p>
         </section>
         <div class="notice"><strong>Prywatność</strong><p>Podgląd jest pobierany przez przeglądarkę. Dopiero po naciśnięciu „Przeanalizuj obraz” pojedyncza klatka zostaje wysłana do skonfigurowanego Gemini Vision. Motion Tracking przetwarza obraz lokalnie w przeglądarce.</p></div>
       </section>
