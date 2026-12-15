@@ -38,9 +38,14 @@ def map_angle(value, source_min, source_max, target_min, target_max):
 
 def validate_joint_target(target, motor, angle):
     """Dopuszcza wyłącznie bark/łokieć ramion i ograniczony kąt docelowy."""
-    target = int(target)
-    motor = int(motor)
-    angle = int(angle)
+    try:
+        if any(isinstance(value, bool) for value in (target, motor, angle)):
+            raise ValueError
+        target = int(target)
+        motor = int(motor)
+        angle = int(angle)
+    except (TypeError, ValueError, OverflowError) as error:
+        raise ValueError("Kanał, silnik i kąt muszą być liczbami całkowitymi.") from error
     if motor not in ALLOWED_JOINTS.get(target, set()):
         raise ValueError("Śledzenie może sterować wyłącznie barkiem i łokciem ramion.")
     if not -MAX_TARGET_ANGLE <= angle <= MAX_TARGET_ANGLE:
