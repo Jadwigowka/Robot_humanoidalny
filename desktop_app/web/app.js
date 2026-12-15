@@ -634,9 +634,11 @@ function drawPose(landmarks,hands=[],face=null,dense=[]) {
     }
     faceCount=face.length;
   }
+  ctx.fillStyle="#ff8d8d";
+  for(const point of dense){ctx.beginPath();ctx.arc(px(point),py(point),Math.max(1.8,canvas.width/520),0,Math.PI*2);ctx.fill();}
   const status=$("#pose-detection-status");
   if(status) {
-    status.textContent="CIAŁO "+bodyCount+"/33 · DŁONIE "+handCount+"/42 · TWARZ "+faceCount+"/478 PUNKTÓW";
+    status.textContent="CIAŁO "+bodyCount+"/33 · DODATKOWE "+dense.length+" · DŁONIE "+handCount+"/42 · TWARZ "+faceCount+"/478 PUNKTÓW";
     status.classList.add("detected");
   }
 }
@@ -700,6 +702,7 @@ async function stopMotionTracking(sendStop=true,message="Motion Tracking zatrzym
     state.smoothedPose=null;
     state.smoothedHands=[];
     state.smoothedFace=null;
+    state.smoothedDense=[];
     state.faceConnections=[];
     state.poseModule=null;
   }
@@ -730,6 +733,7 @@ async function motionTrackingFrame() {
     state.smoothedPose=null;
     state.smoothedHands=[];
     state.smoothedFace=null;
+    state.smoothedDense=[];
     const overlay=$("#pose-overlay");
     if(overlay) overlay.getContext("2d")?.clearRect(0,0,overlay.width,overlay.height);
     const jointOutput=$("#motion-joints");
@@ -753,6 +757,8 @@ async function motionTrackingFrame() {
   state.motionLastPoseAt=Date.now();
   const alpha=Number($("#motion-smoothing").value);
   state.smoothedPose=smoothLandmarkSet(landmarks,state.smoothedPose,alpha);
+  const densePoints=sampleSilhouettePoints(result.segmentationMasks?.[0]||null,state.smoothedPose);
+  state.smoothedDense=smoothLandmarkSet(densePoints,state.smoothedDense,alpha)||[];
   let hands=[];
   try {
     const handResult=state.handTask?.detectForVideo(video,performance.now());
@@ -771,7 +777,7 @@ async function motionTrackingFrame() {
       $("#motion-status").textContent="Śledzenie twarzy chwilowo niedostępne: "+error.message;
     }
   }
-  drawPose(state.smoothedPose,state.smoothedHands,state.smoothedFace);
+  drawPose(state.smoothedPose,state.smoothedHands,state.smoothedFace,state.smoothedDense);
   updateJointReadout(state.smoothedPose);
   if(!state.motionControlEnabled||state.motionBusy||Date.now()-state.motionLastSentAt<220) return;
   let commands;
