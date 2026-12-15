@@ -6,6 +6,10 @@ Kod pluginów nie jest automatycznie importowany ani uruchamiany.
 import json
 import re
 import shutil
+import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 PLUGIN_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{1,63}$")
@@ -126,7 +130,7 @@ class PluginManager:
             results.append(item)
         return results
 
-    def _validate_package(self, source, plugin_id):
+    def _validate_package(self, source, plugin_id=None):
         if source.is_symlink() or not source.is_dir():
             raise PluginError("Pakiet pluginu nie jest prawidłowym katalogiem.")
         manifest_path = source / "plugin.json"
@@ -185,6 +189,87 @@ class PluginManager:
             "id": plugin_id, "enabled": True,
             "granted_permissions": state[plugin_id]["granted_permissions"],
         }
+
+
+    def install_from_github(self, repository, ref="main", subdirectory=""):
+        """Pobiera pakiet z publicznego repozytorium GitHub; nigdy go nie uruchamia."""
+        if not isinstance(repository, str) or not re.fullmatch(
+            r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}", repository
+        ):
+            raise PluginError("Podaj repozytorium w formacie wlasciciel/nazwa.")
+        if not isinstance(ref, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}", ref):
+            raise PluginError("Nieprawidłowa nazwa gałęzi lub tagu.")
+        subdirectory = str(subdirectory or "").strip("/")
+        if subdirectory and any(part in ("", ".", "..") for part in subdirectory.split("/")):
+            raise PluginError("Nieprawidłowa ścieżka katalogu pluginu.")
+
+        owner_repo = repository.split("/")
+        api_url = "https://api.github.com/repos/{}/git/trees/{}?recursive=1".format(
+            urllib.parse.quote(repository, safe="/"), urllib.parse.quote(ref, safe="")
+        )
+        request = urllib.request.Request(
+            api_url, headers={"Accept": "application/vnd.github+json",
+                              "User-Agent": "Robot-Studio-Plugin-Marketplace"}
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=15) as response:
+                tree_data = json.loads(response.read(5_000_001).decode("utf-8"))
+        except (OSError, urllib.error.URLError, UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise PluginError("Nie udało się pobrać repozytorium GitHub: {}".format(error)) from error
+
+        if tree_data.get("truncated"):
+            raise PluginError("Repozytorium jest zbyt duże do bezpiecznego skanowania.")
+        prefix = subdirectory + "/" if subdirectory else ""
+        manifest_path = prefix + "plugin.json"
+        entries = {item.get("path"): item for item in tree_data.get("tree", [])
+                   if item.get("type") == "blob"}
+        if manifest_path not in entries:
+            raise PluginError("W wybranym katalogu repozytorium brakuje plugin.json.")
+
+        selected = [(path, item) for path, item in entries.items()
+                    if path == manifest_path or path.startswith(prefix)]
+        if len(selected) > MAX_PACKAGE_FILES:
+            raise PluginError("Pakiet zawiera zbyt wiele plików.")
+        if any(item.get("size", 0) > MAX_FILE_SIZE for _, item in selected):
+            raise PluginError("Plik w pakiecie przekracza limit 2 MB.")
+        total_size = sum(item.get("size", 0) for _, item in selected)
+        if total_size > 8 * 1024 * 1024:
+            raise PluginError("Pakiet przekracza limit 8 MB.")
+
+        raw_base = "https://raw.githubusercontent.com/{}/{}/".format(
+            repository, urllib.parse.quote(ref, safe="")
+        )
+        with tempfile.TemporaryDirectory(prefix="robot-plugin-") as temporary:
+            package_root = Path(temporary)
+            for path, item in selected:
+                relative = path[len(prefix):] if prefix else path
+                destination = (package_root / relative).resolve()
+                if package_root.resolve() not in destination.parents:
+                    raise PluginError("Pakiet zawiera nieprawidłową ścieżkę.")
+                url = raw_base + urllib.parse.quote(path, safe="/")
+                request = urllib.request.Request(url, headers={"User-Agent": "Robot-Studio"})
+                try:
+                    with urllib.request.urlopen(request, timeout=15) as response:
+                        content = response.read(MAX_FILE_SIZE + 1)
+                except (OSError, urllib.error.URLError) as error:
+                    raise PluginError("Nie udało się pobrać pliku {}: {}".format(path, error)) from error
+                if len(content) > MAX_FILE_SIZE:
+                    raise PluginError("Plik {} przekracza limit 2 MB.".format(path))
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes(content)
+
+            manifest = self._validate_package(package_root, None)
+            plugin_id = manifest["id"]
+            destination = self.installed_dir / plugin_id
+            if destination.exists():
+                raise PluginError("Plugin {} jest już zainstalowany.".format(plugin_id))
+            shutil.copytree(package_root, destination)
+            state = self._installed_state()
+            state[plugin_id] = {"enabled": False, "granted_permissions": [],
+                                "source": "https://github.com/{}/tree/{}/{}".format(
+                                    repository, ref, subdirectory)}
+            self._save_state(state)
+            return manifest
 
     def disable(self, plugin_id):
         plugin_id = self._validate_id(plugin_id)
