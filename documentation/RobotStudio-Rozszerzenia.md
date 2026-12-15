@@ -22,3 +22,4 @@ Ten etap dodaje testowalne fundamenty dla kolejnych funkcji platformy.
 
 ## Ograniczenia
 Rozpoznawanie twarzy i emocji głosowych wymagają osobnych modeli, kalibracji oraz jawnych zgód. Nie są deklarowane jako gotowe przez same moduły fundamentowe. Diagnostyka fizycznych czujników wymaga implementacji protokołu telemetrii firmware.
+\n\n## Ręczne przerwanie TTS\nPanel Głos udostępnia przycisk „Przerwij wypowiedź”, podłączony do \`POST /api/ai/tts/stop\`. Zatrzymanie nie czeka na blokadę syntezy, więc może działać podczas trwającego odtwarzania.\n
