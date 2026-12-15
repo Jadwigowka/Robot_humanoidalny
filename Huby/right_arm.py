@@ -9,7 +9,7 @@ Silniki tego huba: port A – bark (pitch), B – bark (roll), C – bark (yaw),
 from pybricks.hubs import PrimeHub
 from pybricks.parameters import Color, Port, Direction
 from pybricks.pupdevices import Motor
-from pybricks.tools import wait
+from pybricks.tools import wait, StopWatch
 from pybricks.messaging import BLERadio
 
 
@@ -40,6 +40,10 @@ radio = BLERadio(
 # Zapamiętujemy ostatnią komendę widoczną przy uruchomieniu.
 # Dzięki temu hub nie wykona ponownie starej komendy po restarcie.
 ostatni_numer_komendy = -1
+zegar_ruchu = StopWatch()
+aktywny_silnik = None
+czas_ostatniego_ruchu = 0
+silniki_reczne = [shoulder_pitch, shoulder_roll, shoulder_yaw, elbow_pitch]
 wait(CZAS_OCZEKIWANIA_NA_RADIO_MS)
 wiadomosc = radio.observe(KANAL_GLOWNY)
 
@@ -74,6 +78,26 @@ def wykonaj_gest(numer_gestu):
     print("Odebrano gest:", numer_gestu)
 
 
+def ustaw_silnik_reczny(indeks, predkosc):
+    global aktywny_silnik, czas_ostatniego_ruchu
+    silnik = silniki_reczne[indeks]
+    if predkosc == 0:
+        silnik.hold()
+        aktywny_silnik = None
+        return
+    if aktywny_silnik is not None and aktywny_silnik != silnik:
+        aktywny_silnik.hold()
+    silnik.run(predkosc)
+    aktywny_silnik = silnik
+    czas_ostatniego_ruchu = zegar_ruchu.time()
+
+
+def sprawdz_bezczynnosc_silnika():
+    global aktywny_silnik
+    if aktywny_silnik is not None and zegar_ruchu.time() - czas_ostatniego_ruchu > 600:
+        aktywny_silnik.hold()
+        aktywny_silnik = None
+
 def obsluz_komende(wiadomosc):
     """Sprawdza i wykonuje nową komendę skierowaną do tego huba."""
     global ostatni_numer_komendy
@@ -99,6 +123,8 @@ def obsluz_komende(wiadomosc):
         zatrzymaj_silniki()
     elif komenda == 1:
         wykonaj_gest(argument_1)
+    elif komenda == 4 and 0 <= argument_1 < len(silniki_reczne) and -300 <= argument_2 <= 300:
+        ustaw_silnik_reczny(argument_1, argument_2)
     else:
         print("Nieznany numer komendy:", komenda)
 
@@ -106,6 +132,7 @@ def obsluz_komende(wiadomosc):
 # -------------------- PĘTLA GŁÓWNA --------------------
 
 while True:
+    sprawdz_bezczynnosc_silnika()
     # Wysyłamy napięcie baterii w miliwoltach.
     napiecie = hub.battery.voltage()
     radio.broadcast(napiecie)
