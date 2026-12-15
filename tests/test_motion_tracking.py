@@ -74,3 +74,14 @@ def test_bridge_rejects_unsafe_position_commands(monkeypatch, target, motor, ang
 def test_validate_joint_target_rejects_missing_values():
     with pytest.raises(ValueError):
         validate_joint_target(None, 0, 20)
+
+
+
+def test_main_hub_allows_only_bounded_arm_position_commands():
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "if komenda == 5:" in source
+    assert "cel in (3, 4)" in source
+    assert "argument_1 in (0, 3)" in source
+    assert "-90 <= argument_2 <= 90" in source
