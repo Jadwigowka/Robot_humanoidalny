@@ -13,6 +13,10 @@
       <div class="brand"><div class="brand-mark">R</div><div><strong>ROBOT STUDIO</strong><small>Humanoid platform</small></div></div>
       <div class="nav-label">WORKSPACE</div>
       <button class="nav active" data-view="dashboard"><span>◫</span> Pulpit</button>
+      <button class="nav" data-view="ai"><span>✧</span> Rozmowa AI</button>
+      <button class="nav" data-view="voice"><span>♫</span> Głos i języki</button>
+      <button class="nav" data-view="vision"><span>◎</span> Kamera i wizja</button>
+      <button class="nav" data-view="memory"><span>▤</span> Pamięć robota</button>
       <button class="nav" data-view="marketplace"><span>▦</span> Marketplace <i class="nav-count" id="market-count">0</i></button>
       <button class="nav" data-view="manual"><span>⌁</span> Sterowanie ręczne</button>
       <button class="nav" data-view="plugins"><span>◈</span> Moje pluginy</button>
@@ -33,6 +37,37 @@
         <div id="featured" class="plugin-grid"></div>
         <div class="notice"><strong>Informacja o tej wersji</strong><p>Marketplace obsługuje lokalne przykłady oraz pobieranie pakietów z publicznego GitHuba. Pluginy po instalacji pozostają wyłączone, a ich kod nie jest jeszcze uruchamiany.</p></div>
       </section>
+      <section id="view-ai" class="view hidden">
+        <div class="section-heading"><div><span class="eyebrow">CONVERSATIONAL AI</span><h2>Rozmowa z robotem</h2><p class="muted">Wiadomości korzystają z wybranego providera i lokalnej pamięci rozmów.</p></div></div>
+        <div class="ai-settings"><label>Provider <select id="ai-provider"><option value="gemini">Gemini</option><option value="groq">Groq</option><option value="deepseek">DeepSeek</option><option value="openrouter">OpenRouter</option></select></label><label class="inline-check"><input id="ai-fallback" type="checkbox" checked> Automatyczny fallback</label></div>
+        <div id="chat-log" class="chat-log" aria-live="polite"><div class="chat-message assistant">Robot Studio gotowe. Napisz wiadomość, aby rozpocząć rozmowę.</div></div>
+        <form id="chat-form" class="chat-form"><textarea id="chat-input" rows="2" maxlength="8000" placeholder="Napisz do robota…"></textarea><button class="action" type="submit">Wyślij</button></form>
+        <div class="notice"><strong>Informacja</strong><p>Rozmowa tekstowa korzysta z skonfigurowanego providera. Komendy ruchowe przez AI pozostają ograniczone do funkcji obsługiwanych przez firmware; bezpośrednie sterowanie jest w zakładce Robot.</p></div>
+      </section>
+
+      <section id="view-voice" class="view hidden">
+        <div class="section-heading"><div><span class="eyebrow">SPEECH SYSTEM</span><h2>Głos i języki</h2><p class="muted">Rozpoznawanie mowy, wykrywanie języka i synteza odpowiedzi.</p></div></div>
+        <div class="settings-grid">
+          <article class="motor-panel"><h3>Rozpoznawanie mowy (STT)</h3><label>Provider<select id="mic-provider"><option value="auto">Auto / offline</option><option value="whisper">Whisper</option><option value="vosk">Vosk</option><option value="google">Google (online)</option></select></label><label>Język<input id="mic-language" value="auto" placeholder="auto, pl-PL, en-US"></label><button class="action" id="voice-listen">Nagraj i rozpoznaj</button><p class="muted" id="voice-result">Mikrofon nieaktywny.</p></article>
+          <article class="motor-panel"><h3>Synteza mowy (TTS)</h3><label>Silnik<select id="tts-provider"><option value="auto">Automatyczny</option><option value="piper">Piper</option><option value="espeak-ng">eSpeak NG</option><option value="pyttsx3">pyttsx3</option><option value="edge-tts">Edge TTS</option><option value="gtts">Google TTS</option></select></label><label>Język<input id="tts-language" value="auto" placeholder="auto, pl, en, eo, isv…"></label><label class="inline-check"><input id="tts-enabled" type="checkbox" checked> Odpowiedzi głosowe</label><button class="action" id="tts-save">Zapisz ustawienia głosu</button><p class="muted" id="tts-status">Ładowanie dostępnych silników…</p></article>
+        </div>
+        <div class="notice"><strong>Tryb offline</strong><p>Automatyczne wykrywanie języka wymaga lokalnego modelu faster-whisper i plików modelu. Nie każdy język ma dostępny lokalny głos. Silniki online wymagają internetu.</p></div>
+      </section>
+
+      <section id="view-vision" class="view hidden">
+        <div class="section-heading"><div><span class="eyebrow">COMPUTER VISION</span><h2>Kamera i analiza obrazu</h2><p class="muted">Podgląd z kamery komputera i analiza pojedynczej klatki przez Gemini Vision.</p></div></div>
+        <div class="camera-panel"><video id="camera-preview" autoplay muted playsinline></video><div class="camera-actions"><button class="action" id="camera-start">Włącz kamerę</button><button class="action secondary" id="camera-stop">Wyłącz kamerę</button><button class="action" id="camera-analyze">Przeanalizuj obraz</button></div><input id="vision-prompt" value="Opisz, co widzisz i jakie obiekty rozpoznajesz." maxlength="1000"><div id="vision-result" class="vision-result">Kamera jest wyłączona.</div></div>
+        <div class="notice"><strong>Prywatność</strong><p>Podgląd jest pobierany przez przeglądarkę. Dopiero po naciśnięciu „Przeanalizuj obraz” pojedyncza klatka zostaje wysłana do skonfigurowanego Gemini Vision.</p></div>
+      </section>
+
+      <section id="view-memory" class="view hidden">
+        <div class="section-heading"><div><span class="eyebrow">LONG-TERM CONTEXT</span><h2>Pamięć robota</h2><p class="muted">Fakty są przechowywane lokalnie w SQLite na tym komputerze.</p></div></div>
+        <form id="memory-form" class="chat-form"><input id="memory-input" maxlength="1000" placeholder="Informacja do zapamiętania…"><button class="action" type="submit">Zapisz fakt</button></form>
+        <div id="memory-facts" class="memory-list"></div>
+        <h3>Ostatnie wiadomości</h3><div id="memory-history" class="memory-list"></div>
+        <button class="action danger" id="memory-reset">Wyczyść historię rozmów</button>
+      </section>
+
       <section id="view-marketplace" class="view hidden">
         <div class="market-hero"><div><span class="eyebrow">EXTENSION STORE</span><h2>Rozszerz możliwości robota.</h2><p>Znajduj, instaluj i zarządzaj dodatkami do swojego środowiska.</p></div><div class="market-symbol">▦</div></div>
         <div class="github-install">
@@ -64,7 +99,7 @@
         <div class="section-heading"><div><span class="eyebrow">SYSTEM</span><h2>Informacje o aplikacji</h2></div></div>
         <div class="info-card"><h3>Robot Studio — wersja wstępna</h3><p>Aplikacja działa lokalnie na komputerze i nie wymaga dodatkowych bibliotek Pythona.</p><p><strong>Adres:</strong> http://127.0.0.1:8765</p><p><strong>Bezpieczeństwo:</strong> serwer nasłuchuje wyłącznie na localhost. Pluginy nie są wykonywane jako kod Pythona.</p><p><strong>Marketplace:</strong> możesz instalować paczki z publicznych repozytoriów GitHub. Zdalny katalog społeczności, konta autorów, recenzje i podpisy pakietów wymagają kolejnego etapu.</p></div>
       </section>
-      <footer>ROBOT STUDIO <span>LOCAL CONTROL PLANE · PREVIEW</span></footer>
+      <footer>ROBOT STUDIO <span>LOCAL CONTROL PLANE · AI / VOICE / VISION / ROBOT</span></footer>
     </main>
   </div>
   <div id="toast" class="toast" role="status"></div>
