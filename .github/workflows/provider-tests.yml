@@ -6,6 +6,7 @@ on:
       - feature/multi-ai-providers
       - feature/multilingual-tts
       - feature/plugin-platform-marketplace
+      - feature/github-marketplace-manual-control
       - fix/audit-bugs
   pull_request:
     branches:

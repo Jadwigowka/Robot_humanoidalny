@@ -62,6 +62,11 @@ def waliduj_komende_pc(cel, komenda, argument_1, argument_2):
     if komenda == KOMENDA_STOP:
         return argument_1 == 0 and argument_2 == 0
 
+    # Sterowanie ręczne: indeks silnika i prędkość w zakresie -300..300.
+    if komenda == 4:
+        liczba_silnikow = {1: 3, 2: 1, 3: 4, 4: 4}
+        return cel in liczba_silnikow and 0 <= argument_1 < liczba_silnikow[cel] and -300 <= argument_2 <= 300
+
     # Mimika i spojrzenie są dostępne wyłącznie na głowie (kanał 2).
     if cel != KANAL_GLOWY or argument_2 != 0:
         return False

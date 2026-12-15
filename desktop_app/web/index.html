@@ -14,6 +14,7 @@
       <div class="nav-label">WORKSPACE</div>
       <button class="nav active" data-view="dashboard"><span>◫</span> Pulpit</button>
       <button class="nav" data-view="marketplace"><span>▦</span> Marketplace <i class="nav-count" id="market-count">0</i></button>
+      <button class="nav" data-view="manual"><span>⌁</span> Sterowanie ręczne</button>
       <button class="nav" data-view="plugins"><span>◈</span> Moje pluginy</button>
       <div class="nav-label">SYSTEM</div>
       <button class="nav" data-view="about"><span>⚙</span> Informacje</button>
@@ -30,13 +31,30 @@
         </div>
         <div class="section-heading"><div><span class="eyebrow">DISCOVER</span><h2>Odkrywaj rozszerzenia</h2></div><button class="text-button" data-go="marketplace">Otwórz Marketplace →</button></div>
         <div id="featured" class="plugin-grid"></div>
-        <div class="notice"><strong>Informacja o tej wersji</strong><p>To pierwsza wersja aplikacji i lokalnego Marketplace. Pluginy są instalowane jako pakiety metadanych. Kod zewnętrznych rozszerzeń nie jest jeszcze uruchamiany — interfejs nie przyznaje mu dostępu do robota.</p></div>
+        <div class="notice"><strong>Informacja o tej wersji</strong><p>Marketplace obsługuje lokalne przykłady oraz pobieranie pakietów z publicznego GitHuba. Pluginy po instalacji pozostają wyłączone, a ich kod nie jest jeszcze uruchamiany.</p></div>
       </section>
       <section id="view-marketplace" class="view hidden">
         <div class="market-hero"><div><span class="eyebrow">EXTENSION STORE</span><h2>Rozszerz możliwości robota.</h2><p>Znajduj, instaluj i zarządzaj dodatkami do swojego środowiska.</p></div><div class="market-symbol">▦</div></div>
+        <div class="github-install">
+          <div><strong>Instaluj z GitHuba</strong><p>Podaj publiczne repozytorium zawierające plugin.json.</p></div>
+          <div class="github-fields"><input id="github-repo" placeholder="właściciel/repozytorium"><input id="github-ref" value="main" placeholder="gałąź lub tag"><input id="github-path" placeholder="katalog pluginu (opcjonalnie)"><button class="action" id="github-install">Pobierz plugin</button></div>
+        </div>
         <div class="toolbar"><label class="search"><span>⌕</span><input id="search" placeholder="Szukaj pluginów, funkcji, kategorii…"></label><select id="category"><option value="">Wszystkie kategorie</option><option value="AI">AI</option><option value="Głos">Głos</option><option value="Wizja">Wizja</option><option value="Robot">Robot</option><option value="Narzędzia">Narzędzia</option></select></div>
         <div class="section-heading compact"><div><span class="eyebrow">CATALOG</span><h2>Wszystkie rozszerzenia</h2></div><span class="muted" id="result-count">0 wyników</span></div>
         <div id="marketplace-list" class="plugin-grid"></div>
+      </section>
+
+      <section id="view-manual" class="view hidden">
+        <div class="section-heading"><div><span class="eyebrow">LIVE ROBOT CONTROL</span><h2>Sterowanie manualne</h2><p class="muted">Przytrzymaj kierunek, aby uruchomić silnik. Po puszczeniu przycisku silnik otrzyma komendę zatrzymania.</p></div></div>
+        <div class="robot-connect"><span id="robot-status" class="state">Robot niepołączony</span><button class="action" id="robot-connect">Połącz z hubem</button><button class="action danger" id="robot-stop">STOP — wszystkie moduły</button></div>
+        <div class="notice"><strong>Bezpieczeństwo</strong><p>Ruch jest ograniczony do 300 jednostek prędkości. Firmware zatrzymuje sterowany silnik po 600 ms bez kolejnej komendy. Testuj bez obciążenia i trzymaj robota stabilnie. STOP programowy nie zastępuje odcięcia zasilania.</p></div>
+        <div class="speed-control"><label for="manual-speed">Prędkość ręczna</label><input id="manual-speed" type="range" min="60" max="300" step="10" value="180"><strong id="manual-speed-value">180</strong></div>
+        <div class="motor-grid">
+          <article class="motor-panel"><h3>Klatka piersiowa</h3><small>Hub 1</small><div class="motor-row"><span>Obrót tułowia</span><button data-motor="1:0" data-direction="-1">−</button><button data-motor="1:0" data-direction="1">+</button></div><div class="motor-row"><span>Lewa noga</span><button data-motor="1:1" data-direction="-1">−</button><button data-motor="1:1" data-direction="1">+</button></div><div class="motor-row"><span>Prawa noga</span><button data-motor="1:2" data-direction="-1">−</button><button data-motor="1:2" data-direction="1">+</button></div></article>
+          <article class="motor-panel"><h3>Głowa</h3><small>Hub 2</small><div class="motor-row"><span>Uszy</span><button data-motor="2:0" data-direction="-1">−</button><button data-motor="2:0" data-direction="1">+</button></div></article>
+          <article class="motor-panel"><h3>Prawe ramię</h3><small>Hub 3</small><div class="motor-row"><span>Bark pitch</span><button data-motor="3:0" data-direction="-1">−</button><button data-motor="3:0" data-direction="1">+</button></div><div class="motor-row"><span>Bark roll</span><button data-motor="3:1" data-direction="-1">−</button><button data-motor="3:1" data-direction="1">+</button></div><div class="motor-row"><span>Bark yaw</span><button data-motor="3:2" data-direction="-1">−</button><button data-motor="3:2" data-direction="1">+</button></div><div class="motor-row"><span>Łokieć</span><button data-motor="3:3" data-direction="-1">−</button><button data-motor="3:3" data-direction="1">+</button></div></article>
+          <article class="motor-panel"><h3>Lewe ramię</h3><small>Hub 4</small><div class="motor-row"><span>Bark pitch</span><button data-motor="4:0" data-direction="-1">−</button><button data-motor="4:0" data-direction="1">+</button></div><div class="motor-row"><span>Bark roll</span><button data-motor="4:1" data-direction="-1">−</button><button data-motor="4:1" data-direction="1">+</button></div><div class="motor-row"><span>Bark yaw</span><button data-motor="4:2" data-direction="-1">−</button><button data-motor="4:2" data-direction="1">+</button></div><div class="motor-row"><span>Łokieć</span><button data-motor="4:3" data-direction="-1">−</button><button data-motor="4:3" data-direction="1">+</button></div></article>
+        </div>
       </section>
       <section id="view-plugins" class="view hidden">
         <div class="section-heading"><div><span class="eyebrow">YOUR EXTENSIONS</span><h2>Zainstalowane pluginy</h2><p class="muted">Kontroluj stan i wymagane uprawnienia rozszerzeń.</p></div></div>
@@ -44,7 +62,7 @@
       </section>
       <section id="view-about" class="view hidden">
         <div class="section-heading"><div><span class="eyebrow">SYSTEM</span><h2>Informacje o aplikacji</h2></div></div>
-        <div class="info-card"><h3>Robot Studio — wersja wstępna</h3><p>Aplikacja działa lokalnie na komputerze i nie wymaga dodatkowych bibliotek Pythona.</p><p><strong>Adres:</strong> http://127.0.0.1:8765</p><p><strong>Bezpieczeństwo:</strong> serwer nasłuchuje wyłącznie na localhost. Pluginy nie są wykonywane jako kod Pythona.</p><p><strong>Marketplace:</strong> katalog jest obecnie dostarczany razem z repozytorium. Zdalny katalog społeczności, konta autorów, recenzje i podpisy pakietów wymagają kolejnego etapu.</p></div>
+        <div class="info-card"><h3>Robot Studio — wersja wstępna</h3><p>Aplikacja działa lokalnie na komputerze i nie wymaga dodatkowych bibliotek Pythona.</p><p><strong>Adres:</strong> http://127.0.0.1:8765</p><p><strong>Bezpieczeństwo:</strong> serwer nasłuchuje wyłącznie na localhost. Pluginy nie są wykonywane jako kod Pythona.</p><p><strong>Marketplace:</strong> możesz instalować paczki z publicznych repozytoriów GitHub. Zdalny katalog społeczności, konta autorów, recenzje i podpisy pakietów wymagają kolejnego etapu.</p></div>
       </section>
       <footer>ROBOT STUDIO <span>LOCAL CONTROL PLANE · PREVIEW</span></footer>
     </main>

@@ -7,7 +7,7 @@ Port E: silnik uszu.
 from pybricks.hubs import PrimeHub
 from pybricks.parameters import Color, Port, Direction
 from pybricks.pupdevices import ColorLightMatrix, Motor
-from pybricks.tools import wait
+from pybricks.tools import wait, StopWatch
 from pybricks.messaging import BLERadio
 
 MOJ_KANAL = 2
@@ -34,6 +34,10 @@ matryce = [
 ]
 
 ostatni_numer_komendy = -1
+zegar_ruchu = StopWatch()
+aktywny_silnik = None
+czas_ostatniego_ruchu = 0
+silniki_reczne = [uszy]
 wait(1500)
 wiadomosc = radio.observe(KANAL_GLOWNY)
 if isinstance(wiadomosc, tuple) and len(wiadomosc) == 5:
@@ -237,6 +241,26 @@ def wykonaj_gest(numer_gestu):
     print("Odebrano gest:", numer_gestu, "(ruch niezaimplementowany).")
 
 
+def ustaw_silnik_reczny(indeks, predkosc):
+    global aktywny_silnik, czas_ostatniego_ruchu
+    silnik = silniki_reczne[indeks]
+    if predkosc == 0:
+        silnik.hold()
+        aktywny_silnik = None
+        return
+    if aktywny_silnik is not None and aktywny_silnik != silnik:
+        aktywny_silnik.hold()
+    silnik.run(predkosc)
+    aktywny_silnik = silnik
+    czas_ostatniego_ruchu = zegar_ruchu.time()
+
+
+def sprawdz_bezczynnosc_silnika():
+    global aktywny_silnik
+    if aktywny_silnik is not None and zegar_ruchu.time() - czas_ostatniego_ruchu > 600:
+        aktywny_silnik.hold()
+        aktywny_silnik = None
+
 def obsluz_komende(wiadomosc):
     global ostatni_numer_komendy
     if not isinstance(wiadomosc, tuple) or len(wiadomosc) != 5:
@@ -264,6 +288,8 @@ def obsluz_komende(wiadomosc):
             print("Nieznany identyfikator emocji:", argument_1)
     elif komenda == KOMENDA_WZROK and argument_2 == 0:
         ustaw_kierunek_wzroku(argument_1)
+    elif komenda == 4 and 0 <= argument_1 < len(silniki_reczne) and -300 <= argument_2 <= 300:
+        ustaw_silnik_reczny(argument_1, argument_2)
     else:
         print("Nieobsługiwana komenda:", wiadomosc)
 
@@ -271,6 +297,7 @@ def obsluz_komende(wiadomosc):
 wyswietl_emocje(aktualna_emocja)
 
 while True:
+    sprawdz_bezczynnosc_silnika()
     napiecie = hub.battery.voltage()
     radio.broadcast(napiecie)
     pokaz_stan_baterii(napiecie)

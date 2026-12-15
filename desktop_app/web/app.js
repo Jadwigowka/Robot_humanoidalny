@@ -1,5 +1,5 @@
 const $ = (selector) => document.querySelector(selector);
-const state = { marketplace: [], installed: [] };
+const state = { marketplace: [], installed: [], motorTimer: null, activeMotor: null };
 const icons = {AI:"✧",Głos:"♫",Wizja:"◎",Robot:"⌘",Narzędzia:"⚙"};
 function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char])); }
 function toast(message) { const node=$("#toast"); node.textContent=message; node.classList.add("show"); setTimeout(()=>node.classList.remove("show"),2600); }
@@ -13,10 +13,32 @@ function switchView(name) {
   document.querySelectorAll(".view").forEach(node=>node.classList.add("hidden"));
   $("#view-"+name).classList.remove("hidden");
   document.querySelectorAll(".nav").forEach(node=>node.classList.toggle("active",node.dataset.view===name));
-  $("#page-title").textContent=({dashboard:"Pulpit",marketplace:"Marketplace",plugins:"Moje pluginy",about:"Informacje"})[name];
+  $("#page-title").textContent=({dashboard:"Pulpit",marketplace:"Marketplace",plugins:"Moje pluginy",manual:"Sterowanie ręczne",about:"Informacje"})[name];
   if(name==="plugins") loadInstalled();
+  if(name==="manual") loadRobotStatus();
   if(name==="marketplace") loadMarketplace();
 }
+
+async function loadRobotStatus() {
+  try {
+    const status = await api("/api/robot/status");
+    $("#robot-status").textContent = status.connected ? "Połączono z hubem" : "Robot niepołączony";
+  } catch (error) {
+    $("#robot-status").textContent = error.message;
+  }
+}
+async function sendMotor(target, motor, speed) {
+  await api("/api/robot/motor", {method:"POST", body:JSON.stringify({target, motor, speed})});
+}
+async function stopActiveMotor() {
+  if (!state.activeMotor) return;
+  clearInterval(state.motorTimer);
+  state.motorTimer = null;
+  const active = state.activeMotor;
+  state.activeMotor = null;
+  try { await sendMotor(active.target, active.motor, 0); } catch(error) { toast(error.message); }
+}
+
 function pluginCard(plugin) {
   const installed=plugin.installed;
   return `<article class="plugin-card"><div class="plugin-head"><div class="plugin-icon">${icons[plugin.category]||"◇"}</div><div><h3>${escapeHtml(plugin.name)}</h3><span class="category">${escapeHtml(plugin.category)} · v${escapeHtml(plugin.version)}</span></div></div><p>${escapeHtml(plugin.description)}</p><div class="plugin-meta"><span>${plugin.permissions.length?plugin.permissions.length+" uprawn.":"Bez uprawnień"}</span><button class="action ${installed?"secondary":""}" data-install="${escapeHtml(plugin.id)}" ${installed?"disabled":""}>${installed?"Zainstalowano":"Zainstaluj"}</button></div></article>`;
@@ -48,6 +70,32 @@ document.addEventListener("click",async event=>{
   if(nav) return switchView(nav.dataset.view);
   const go=event.target.closest("[data-go]");
   if(go) return switchView(go.dataset.go);
+
+  const githubInstall=event.target.closest("#github-install");
+  if(githubInstall){
+    try{
+      const repository=$("#github-repo").value.trim();
+      const ref=$("#github-ref").value.trim() || "main";
+      const subdirectory=$("#github-path").value.trim();
+      await api("/api/plugins/install-github",{method:"POST",body:JSON.stringify({repository,ref,subdirectory})});
+      toast("Plugin pobrany z GitHuba i zainstalowany jako wyłączony.");
+      await refresh();
+    }catch(error){toast(error.message);}
+    return;
+  }
+  if(event.target.closest("#robot-connect")){
+    try{await api("/api/robot/connect",{method:"POST",body:"{}"});toast("Połączono z hubem.");await loadRobotStatus();}
+    catch(error){toast(error.message);}
+    return;
+  }
+  if(event.target.closest("#robot-stop")){
+    if(state.motorTimer) clearInterval(state.motorTimer);
+    state.motorTimer=null;
+    state.activeMotor=null;
+    try{await api("/api/robot/stop",{method:"POST",body:"{}"});toast("Wysłano STOP do wszystkich hubów.");}
+    catch(error){toast(error.message);}
+    return;
+  }
   const install=event.target.closest("[data-install]");
   const toggle=event.target.closest("[data-toggle]");
   const remove=event.target.closest("[data-remove]");
@@ -70,3 +118,32 @@ let searchTimer;
 $("#search").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>loadMarketplace().catch(error=>toast(error.message)),180);});
 $("#category").addEventListener("change",()=>loadMarketplace().catch(error=>toast(error.message)));
 refresh().catch(error=>{ $("#connection").textContent="Brak połączenia";toast(error.message); });
+
+$("#manual-speed").addEventListener("input", event => {
+  $("#manual-speed-value").textContent = event.target.value;
+});
+document.addEventListener("pointerdown", async event => {
+  const button = event.target.closest("[data-motor]");
+  if (!button || state.activeMotor) return;
+  const [target, motor] = button.dataset.motor.split(":").map(Number);
+  const direction = Number(button.dataset.direction);
+  const speed = Number($("#manual-speed").value) * direction;
+  state.activeMotor = {target, motor, speed};
+  button.setPointerCapture?.(event.pointerId);
+  try {
+    await sendMotor(target, motor, speed);
+    if (!state.activeMotor) return;
+    state.motorTimer = setInterval(() => {
+      if (state.activeMotor) sendMotor(target, motor, speed).catch(error => {
+        toast(error.message);
+        stopActiveMotor();
+      });
+    }, 300);
+  } catch(error) {
+    state.activeMotor = null;
+    toast(error.message);
+  }
+});
+document.addEventListener("pointerup", stopActiveMotor);
+document.addEventListener("pointercancel", stopActiveMotor);
+window.addEventListener("blur", stopActiveMotor);

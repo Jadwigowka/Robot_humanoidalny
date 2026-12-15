@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from desktop_app.plugin_manager import PluginError, PluginManager
+from desktop_app.robot_control import RobotControl
 
 APP_DIR = Path(__file__).resolve().parent
 WEB_DIR = APP_DIR / "web"
@@ -14,6 +15,7 @@ WEB_DIR = APP_DIR / "web"
 
 class RobotRequestHandler(BaseHTTPRequestHandler):
     manager = PluginManager()
+    robot = RobotControl()
 
     def log_message(self, format_string, *args):
         print("[APP]", format_string % args)
@@ -53,7 +55,11 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
                     "plugin_count": len(self.manager.list_installed()),
                     "marketplace_count": len(self.manager.marketplace()),
                     "execution_mode": "metadata-only",
+                    "robot": self.robot.status(),
                 })
+                return
+            if parsed.path == "/api/robot/status":
+                self._json(self.robot.status())
                 return
             if parsed.path == "/api/plugins":
                 self._json({"plugins": self.manager.list_installed()})
@@ -79,6 +85,22 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
             data = self._body()
             if parsed.path == "/api/plugins/install":
                 result = self.manager.install(data.get("id", ""))
+            elif parsed.path == "/api/plugins/install-github":
+                result = self.manager.install_from_github(
+                    data.get("repository", ""), data.get("ref", "main"),
+                    data.get("subdirectory", "")
+                )
+            elif parsed.path == "/api/robot/connect":
+                result = self.robot.connect()
+            elif parsed.path == "/api/robot/disconnect":
+                result = self.robot.disconnect()
+            elif parsed.path == "/api/robot/motor":
+                result = self.robot.motor(
+                    int(data.get("target", -1)), int(data.get("motor", -1)),
+                    int(data.get("speed", 0))
+                )
+            elif parsed.path == "/api/robot/stop":
+                result = self.robot.stop()
             elif parsed.path == "/api/plugins/enable":
                 result = self.manager.enable(
                     data.get("id", ""), data.get("granted_permissions", [])
@@ -94,7 +116,11 @@ class RobotRequestHandler(BaseHTTPRequestHandler):
         except PluginError as error:
             self._json({"ok": False, "error": str(error)}, 400)
         except OSError as error:
-            self._json({"ok": False, "error": f"Błąd operacji na plikach: {error}"}, 500)
+            self._json({"ok": False, "error": f"Błąd operacji na plikach lub połączeniu: {error}"}, 500)
+        except (ValueError, RuntimeError, TimeoutError, ConnectionError, ImportError) as error:
+            self._json({"ok": False, "error": str(error)}, 400)
+        except Exception as error:
+            self._json({"ok": False, "error": "Nieoczekiwany błąd: {}".format(error)}, 500)
 
     def _static(self, request_path):
         relative = "index.html" if request_path in ("", "/") else request_path.lstrip("/")
