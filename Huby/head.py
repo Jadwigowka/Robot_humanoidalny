@@ -54,16 +54,18 @@ hub.speaker.volume(GLOSNOSC)
 radio = BLERadio(broadcast_channel=MOJ_KANAL, observe_channels=[KANAL_GLOWNY])
 
 # Kolejność matryc zgodna z drugim skryptem: lewa góra, prawa góra, lewy dół, prawy dół
-matryca_lg = ColorLightMatrix(Port.A)
-matryca_pg = ColorLightMatrix(Port.B)
-matryca_ld = ColorLightMatrix(Port.C)
+matryca_lg = ColorLightMatrix(Port.B)
+matryca_pg = ColorLightMatrix(Port.C)
+matryca_ld = ColorLightMatrix(Port.A)
 matryca_pd = ColorLightMatrix(Port.D)
 matryce = [matryca_lg, matryca_pg, matryca_ld, matryca_pd]
 
 uszy = Motor(Port.E, Direction.CLOCKWISE)
 
-
-glowa = Motor(Port.F)
+try:
+    glowa = Motor(Port.F)
+except OSError:
+    glowa = None
 
 # ==========================================
 # KOLORY I PALETY
